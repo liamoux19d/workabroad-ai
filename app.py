@@ -1,3 +1,4 @@
+import time
 import streamlit as st
 from google import genai
 from google.genai import types
@@ -5,6 +6,28 @@ from google.genai import types
 st.set_page_config(page_title="WorkAbroad AI", page_icon="🌍", layout="centered")
 
 client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+
+
+def demander_gemini(contenu, instruction_systeme=None):
+    config = (
+        types.GenerateContentConfig(system_instruction=instruction_systeme)
+        if instruction_systeme
+        else None
+    )
+    for tentative in range(2):
+        try:
+            rep = client.models.generate_content(
+                model="gemini-3.5-flash-lite",
+                contents=contenu,
+                config=config,
+            )
+            return rep.text
+        except Exception:
+            if tentative == 0:
+                time.sleep(1.5)
+            else:
+                return None
+
 
 # --- BARRE LATÉRALE : PROFIL & CONTEXTE ---
 with st.sidebar:
@@ -68,11 +91,11 @@ with tab1:
                 2. Pour chaque expression : traduction réelle, quand l'utiliser, et un exemple concret.
                 3. L'erreur culturelle n°1 à éviter absolument dans ce pays.
                 """
-                res = client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
-                    contents=prompt_kit,
-                )
-                st.markdown(res.text)
+                resultat = demander_gemini(prompt_kit)
+                if resultat:
+                    st.markdown(resultat)
+                else:
+                    st.error("⏳ Le serveur Google est momentanément surchargé. Clique à nouveau dans quelques secondes !")
 
 # ==========================================
 # ONGLET 2 : SIMULATEUR CHAT EN CONTINU
@@ -99,42 +122,45 @@ with tab2:
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
-    if not st.session_state.messages:
-        st.info(
-            f"Écris ta première phrase en anglais ci-dessous pour lancer le jeu de rôle avec **{interlocuteur.lower()}** ({pays})."
-        )
-
-    for msg in st.session_state.messages:
-        with st.chat_message(msg["role"]):
-            st.markdown(msg["content"])
+    chat_box = st.container(height=400)
+    with chat_box:
+        if not st.session_state.messages:
+            st.info(
+                f"Écris ta première phrase en anglais ci-dessous pour lancer le jeu de rôle avec **{interlocuteur.lower()}** ({pays})."
+            )
+        for msg in st.session_state.messages:
+            with st.chat_message(msg["role"]):
+                st.markdown(msg["content"])
 
     if user_msg := st.chat_input("Écris ta réponse en anglais ici..."):
         st.session_state.messages.append({"role": "user", "content": user_msg})
-        with st.chat_message("user"):
-            st.markdown(user_msg)
+        with chat_box:
+            with st.chat_message("user"):
+                st.markdown(user_msg)
 
-        historique = "\n".join(
-            [f"{m['role'].upper()}: {m['content']}" for m in st.session_state.messages]
-        )
+            historique = "\n".join(
+                [f"{m['role'].upper()}: {m['content']}" for m in st.session_state.messages]
+            )
 
-        system_chat = f"""
-        Tu joues le rôle de : {interlocuteur} dans le secteur '{poste}' en {pays} (contexte : {canal}).
-        Réponds à l'utilisateur en restant 100% dans ton personnage en anglais naturel et authentique du pays.
-        Puis, à la toute fin de ta réponse, ajoute une séparation '---' suivie d'un court encadré en français :
-        **💡 Feedback Coach :** une reformulation plus native de sa phrase + une note de crédibilité sur 10.
-        """
+            system_chat = f"""
+            Tu joues le rôle de : {interlocuteur} dans le secteur '{poste}' en {pays} (contexte : {canal}).
+            Réponds à l'utilisateur en restant 100% dans ton personnage en anglais naturel et authentique du pays.
+            Puis, à la toute fin de ta réponse, ajoute une séparation '---' suivie d'un court encadré en français :
+            **💡 Feedback Coach :** une reformulation plus native de sa phrase + une note de crédibilité sur 10.
+            """
 
-        with st.chat_message("assistant"):
-            with st.spinner("Ton interlocuteur rédige sa réponse..."):
-                rep = client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
-                    contents=f"Historique de la conversation :\n{historique}",
-                    config=types.GenerateContentConfig(
-                        system_instruction=system_chat,
-                    ),
-                )
-                st.markdown(rep.text)
-                st.session_state.messages.append({"role": "assistant", "content": rep.text})
+            with st.chat_message("assistant"):
+                with st.spinner("Ton interlocuteur rédige sa réponse..."):
+                    reponse_chat = demander_gemini(
+                        f"Historique de la conversation :\n{historique}",
+                        instruction_systeme=system_chat,
+                    )
+                    if reponse_chat:
+                        st.markdown(reponse_chat)
+                        st.session_state.messages.append({"role": "assistant", "content": reponse_chat})
+                    else:
+                        st.session_state.messages.pop()
+                        st.error("⏳ Micro-coupure côté Google. Renvoie ton message !")
 
 # ==========================================
 # ONGLET 3 : TRADUCTEUR D'INTENTION
@@ -160,8 +186,8 @@ with tab3:
                 3. **Version Ultra-Native** (comme le dirait un collègue local au quotidien)
                 Ajoute une courte explication en français sur le sous-texte culturel de chaque option.
                 """
-                res_trad = client.models.generate_content(
-                    model="gemini-3.5-flash-lite",
-                    contents=prompt_trad,
-                )
-                st.markdown(res_trad.text)
+                resultat_trad = demander_gemini(prompt_trad)
+                if resultat_trad:
+                    st.markdown(resultat_trad)
+                else:
+                    st.error("⏳ Le serveur Google est momentanément surchargé. Réessaie dans quelques secondes !")
