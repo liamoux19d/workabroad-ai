@@ -13,7 +13,8 @@ defaults = {
     "messages": [], "mode_vue": "💬 Chat", "temp_chat": False,
     "pays": "États-Unis 🇺🇸", "poste": "Ingénieur / Tech", "canal": "Oral / Réunion",
     "recherche_active": None, "projets": [{"nom": "Mission & Expat", "note": "Notes clés, deadlines et codes locaux"}],
-    "projet_actif": "Mission & Expat", "notif_toast": True, "auto_save_chat": False, "vitesse_note": "Standard"
+    "projet_actif": "Mission & Expat", "notif_toast": True, "auto_save_chat": False, "vitesse_note": "Standard",
+    "plan_beta": "Starter", "req_utilisees": 0, "limite_starter": 5
 }
 for k, v in defaults.items():
     if k not in st.session_state:
@@ -62,21 +63,40 @@ def notifier(msg):
     if st.session_state.notif_toast:
         st.toast(msg)
 
+def quota_disponible():
+    if st.session_state.plan_beta != "Starter":
+        return True
+    return st.session_state.req_utilisees < st.session_state.limite_starter
+
+def consommer_quota():
+    if st.session_state.plan_beta == "Starter":
+        st.session_state.req_utilisees += 1
+
+def nettoyer_texte_audio(texte):
+    propre = re.sub(r"[#*_`>]+", " ", texte)
+    propre = re.sub(r"\s+", " ", propre).strip()
+    return propre[:1800]
+
 def demander_gemini(contenu, sys_inst=None):
+    if not quota_disponible():
+        return None, "QUOTA_ATTEINT"
     cfg = types.GenerateContentConfig(system_instruction=sys_inst) if sys_inst else None
     derniere_err = ""
     for modele in ["gemini-3.5-flash-lite", "gemini-3.8-flash", "gemini-4-hydrogen"]:
         try:
             rep = client.models.generate_content(model=modele, contents=contenu, config=cfg)
             if rep and rep.text:
+                consommer_quota()
                 return rep.text, None
         except Exception as e:
             derniere_err = str(e)
     return None, derniere_err
 
-def generer_audio(texte, pays):
+def generer_audio(texte, pays, complet=False):
     try:
-        tts = gTTS(text=texte, lang="en", tld=ACCENTS.get(pays, "com"))
+        cible = nettoyer_texte_audio(texte) if complet else texte
+        langue = "fr" if (complet and re.search(r"\b(bonjour|voici|pour|avec|dans|vous|une|des)\b", cible.lower())) else "en"
+        tts = gTTS(text=cible, lang=langue, tld=ACCENTS.get(pays, "com") if langue == "en" else "fr")
         fp = io.BytesIO()
         tts.write_to_fp(fp)
         fp.seek(0)
@@ -154,7 +174,7 @@ with st.sidebar:
 
     st.divider()
     st.markdown("**🧭 Espaces**")
-    for espace in ["💬 Chat", "📁 Projets", "🧩 Plugins", "📡 Remote", f"📚 Bibliothèque ({len(notes)})"]:
+    for espace in ["💬 Chat", "📁 Projets", "🧩 Plugins", "📡 Remote", f"📚 Bibliothèque ({len(notes)})", "💎 Bêta & Plans"]:
         if st.button(espace, use_container_width=True):
             st.session_state.recherche_active = None
             st.session_state.mode_vue = espace.split(" (")[0]
@@ -165,16 +185,30 @@ with st.sidebar:
         st.session_state.mode_vue = "⚙️ Settings"
         st.rerun()
 
+    st.divider()
+    if st.session_state.plan_beta == "Starter":
+        restant = max(0, st.session_state.limite_starter - st.session_state.req_utilisees)
+        st.caption(f"Plan **Starter** • **{restant}/{st.session_state.limite_starter}** requêtes")
+        if st.button("🚀 Activer Pro Bêta (0 €)", use_container_width=True):
+            st.session_state.plan_beta = "Expat Pro (Bêta)"
+            notifier("Pass Expat Pro Bêta activé !")
+            st.rerun()
+    else:
+        st.caption(f"Plan actif : **{st.session_state.plan_beta}** ♾️")
+
 pays, poste, canal = st.session_state.pays, st.session_state.poste, st.session_state.canal
 
 top_l, top_temp, top_acc = st.columns([4.4, 1.8, 0.8])
 with top_l:
-    st.caption(f"🌍 **{pays}** • {poste} • *{st.session_state.projet_actif}*")
+    st.caption(f"🌍 **{pays}** • {poste} • `BÊTA`")
 with top_temp:
     st.session_state.temp_chat = st.toggle("⏳ Temporaire", value=st.session_state.temp_chat, help="Aucun enregistrement dans les recherches")
 with top_acc:
     with st.popover("⋮", use_container_width=True):
-        if st.button("⚙️ Paramètres complets", use_container_width=True):
+        if st.button("💎 Bêta & Plans", use_container_width=True):
+            st.session_state.mode_vue = "💎 Bêta & Plans"
+            st.rerun()
+        if st.button("⚙️ Settings", use_container_width=True):
             st.session_state.mode_vue = "⚙️ Settings"
             st.rerun()
         st.divider()
@@ -195,7 +229,6 @@ with top_acc:
 
 vue = st.session_state.mode_vue
 
-# --- VUE RECHERCHE CLIQUÉE ---
 if vue == "🔍 Recherche" and st.session_state.recherche_active:
     rec = st.session_state.recherche_active
     st.subheader(f"🔎 {rec['categorie']}")
@@ -209,9 +242,8 @@ if vue == "🔍 Recherche" and st.session_state.recherche_active:
         ]
         st.session_state.mode_vue = "💬 Chat"
         st.rerun()
-    if c_act2.button("🔊 Écouter", use_container_width=True):
-        ph = extraire_phrases(rec["contenu"])
-        aud = generer_audio(ph[0] if ph else rec["contenu"][:180], pays)
+    if c_act2.button("🔊 Écouter tout", use_container_width=True):
+        aud = generer_audio(rec["contenu"], pays, complet=True)
         if aud:
             st.audio(aud, format="audio/mp3")
     if c_act3.button("🗑️ Supprimer", use_container_width=True):
@@ -221,11 +253,10 @@ if vue == "🔍 Recherche" and st.session_state.recherche_active:
         notifier("Recherche supprimée")
         st.rerun()
 
-# --- VUE PRINCIPALE : CHAT ---
 elif vue == "💬 Chat":
     if not st.session_state.chat_ia:
         st.markdown("<div style='height:4vh'></div>", unsafe_allow_html=True)
-        st.markdown("<h1 style='text-align:center; font-size:3rem; font-weight:800; letter-spacing:-0.03em; margin-bottom:0.2rem;'>🌍 WorkAbroad AI</h1>", unsafe_allow_html=True)
+        st.markdown("<h1 style='text-align:center; font-size:3rem; font-weight:800; letter-spacing:-0.03em; margin-bottom:0.2rem;'>🌍 WorkAbroad AI <span style='font-size:0.9rem; vertical-align:middle; padding:3px 8px; border-radius:8px; background:#2563EB; color:#FFFFFF;'>BÊTA</span></h1>", unsafe_allow_html=True)
         st.markdown("<p style='text-align:center; opacity:0.7; font-size:1.05rem; margin-bottom:1.5rem;'>Pose ta question, colle un mail ou lance un espace</p>", unsafe_allow_html=True)
 
         p1, p2, p3, p4 = st.columns(4)
@@ -238,18 +269,17 @@ elif vue == "💬 Chat":
         if p3.button("📡 Remote", use_container_width=True):
             st.session_state.mode_vue = "📡 Remote"
             st.rerun()
-        if p4.button("📚 Bibliothèque", use_container_width=True):
-            st.session_state.mode_vue = "📚 Bibliothèque"
+        if p4.button("💎 Bêta & Plans", use_container_width=True):
+            st.session_state.mode_vue = "💎 Bêta & Plans"
             st.rerun()
 
     for idx, m in enumerate(st.session_state.chat_ia):
         with st.chat_message(m["role"]):
             st.markdown(m["content"])
             if m["role"] == "assistant":
-                c_aud, c_sav = st.columns([1.3, 1.7])
-                if c_aud.button("🔊 Écouter", key=f"aud_c_{idx}"):
-                    ph = extraire_phrases(m["content"])
-                    a = generer_audio(ph[0] if ph else m["content"][:180], pays)
+                c_aud, c_sav = st.columns([1.4, 1.7])
+                if c_aud.button("🔊 Écouter tout", key=f"aud_c_{idx}"):
+                    a = generer_audio(m["content"], pays, complet=True)
                     if a:
                         st.audio(a, format="audio/mp3")
                 if not st.session_state.temp_chat and c_sav.button("📌 Sauver recherche", key=f"sav_c_{idx}"):
@@ -283,7 +313,10 @@ elif vue == "💬 Chat":
                 st.rerun()
             else:
                 st.session_state.chat_ia.pop()
-                st.error(f"Erreur API Gemini : {err}")
+                if err == "QUOTA_ATTEINT":
+                    st.warning("Limite gratuite Starter atteinte (5 requêtes). Active le pass **Expat Pro Bêta** gratuitement dans **💎 Bêta & Plans** !")
+                else:
+                    st.error(f"Erreur API Gemini : {err}")
 elif vue == "📁 Projets":
     st.subheader("📁 Projets & Dossiers")
     noms_proj = [p["nom"] for p in st.session_state.projets]
@@ -315,6 +348,8 @@ elif vue == "🧩 Plugins":
                     sauver_carnet(f"🎯 {sit[:30]}", res)
                     notifier("Sauvegardé dans les Recherches récentes")
                     st.rerun()
+                elif err == "QUOTA_ATTEINT":
+                    st.warning("Quota Starter atteint. Passe en **Expat Pro Bêta** dans **💎 Bêta & Plans**.")
         if "kit_out" in st.session_state:
             st.markdown(st.session_state.kit_out)
     with ong_p2:
@@ -327,6 +362,8 @@ elif vue == "🧩 Plugins":
                     sauver_carnet(f"🧠 {intent[:30]}", rt)
                     notifier("Sauvegardé dans les Recherches récentes")
                     st.rerun()
+                elif err == "QUOTA_ATTEINT":
+                    st.warning("Quota Starter atteint. Passe en **Expat Pro Bêta** dans **💎 Bêta & Plans**.")
         if "trad_out" in st.session_state:
             st.markdown(st.session_state.trad_out)
     with ong_p3:
@@ -359,6 +396,8 @@ elif vue == "📡 Remote":
                 sauver_carnet(f"📡 {msg_recu[:30]}", rr)
                 notifier("Sauvegardé dans les Recherches récentes")
                 st.rerun()
+            elif err == "QUOTA_ATTEINT":
+                st.warning("Quota Starter atteint. Passe en **Expat Pro Bêta** dans **💎 Bêta & Plans**.")
     if "remote_out" in st.session_state:
         with st.container(border=True):
             st.markdown(st.session_state.remote_out)
@@ -378,11 +417,47 @@ elif vue == "📚 Bibliothèque":
                     supprimer_note(e)
                     st.rerun()
 
+elif vue == "💎 Bêta & Plans":
+    st.subheader("💎 WorkAbroad Bêta & Abonnements")
+    st.caption(f"Plan actuel : **{st.session_state.plan_beta}** • En phase Bêta, les offres payantes sont testables gratuitement.")
+
+    col_f, col_p, col_t = st.columns(3)
+    with col_f:
+        with st.container(border=True):
+            st.markdown("### 🆓 Starter")
+            st.markdown("**0 € / mois**")
+            st.caption("• 5 requêtes IA / session\n• Chat & Recherches récentes\n• Carnet de session")
+            if st.button("Choisir Starter", key="plan_starter", use_container_width=True):
+                st.session_state.plan_beta = "Starter"
+                notifier("Plan Starter activé")
+                st.rerun()
+
+    with col_p:
+        with st.container(border=True):
+            st.markdown("### 🚀 Expat Pro")
+            st.markdown("**9,90 € / mois** *(0 € Bêta)*")
+            st.caption("• Requêtes & Vocal illimités\n• Plugins complets & Remote\n• Carnet synchronisé")
+            if st.button("Activer Pro Bêta", type="primary", key="plan_pro", use_container_width=True):
+                st.session_state.plan_beta = "Expat Pro (Bêta)"
+                notifier("Offre Expat Pro Bêta activée !")
+                st.rerun()
+
+    with col_t:
+        with st.container(border=True):
+            st.markdown("### 💼 Team")
+            st.markdown("**29 € / mois** *(0 € Bêta)*")
+            st.caption("• Tout Expat Pro\n• Dossiers Projets multi-missions\n• Exports & scénarios métiers")
+            if st.button("Activer Team Bêta", key="plan_team", use_container_width=True):
+                st.session_state.plan_beta = "Team (Bêta)"
+                notifier("Offre Team Bêta activée !")
+                st.rerun()
+
 elif vue == "⚙️ Settings":
     st.subheader("⚙️ Settings")
     s_acc, s_gen, s_not, s_voi = st.tabs(["Account", "General", "Notifications", "Voice"])
 
     with s_acc:
+        st.info(f"Abonnement actif : **{st.session_state.plan_beta}**")
         if st.session_state.user:
             st.success(f"Connecté : **{st.session_state.user.email}**")
             if st.button("🚪 Se déconnecter", use_container_width=True):
@@ -440,6 +515,6 @@ elif vue == "⚙️ Settings":
         st.session_state.vitesse_note = st.select_slider("Style de restitution vocal", options=["Concise", "Standard", "Détaillé"], value=st.session_state.vitesse_note)
         test_txt = st.text_input("Tester la voix :", value="Let's sync on the action items before EOD.")
         if st.button("🔊 Lire l'extrait", type="primary"):
-            aud = generer_audio(test_txt, st.session_state.pays)
+            aud = generer_audio(test_txt, st.session_state.pays, complet=False)
             if aud:
                 st.audio(aud, format="audio/mp3")
