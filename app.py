@@ -20,29 +20,29 @@ for k, v in defaults.items():
 if st.session_state.theme == "light":
     st.markdown("""<style>
     #MainMenu, [data-testid="stToolbarActions"], footer {visibility: hidden;}
-    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {background-color: #FFFFFF !important; color: #0F172A !important;}
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"], [data-testid="stBottom"], [data-testid="stBottom"] > div {background-color: #FFFFFF !important; color: #0F172A !important;}
     [data-testid="stSidebar"] {background-color: #F8FAFC !important; border-right: 1px solid #E2E8F0 !important;}
     .stApp p, .stApp span, .stApp label, .stApp h1, .stApp h2, .stApp h3, .stApp li {color: #0F172A !important;}
-    [data-testid="stExpander"], [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stChatMessage"], [data-testid="stPopoverBody"] {background-color: #F8FAFC !important; border-color: #E2E8F0 !important; border-radius: 14px !important;}
-    input, textarea, [data-baseweb="select"] > div, [data-baseweb="input"] > div {background-color: #FFFFFF !important; color: #0F172A !important; border-color: #CBD5E1 !important; border-radius: 12px !important;}
+    [data-testid="stExpander"], [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stChatMessage"], [data-testid="stPopoverBody"], [data-testid="stAudioInput"] > div {background-color: #F8FAFC !important; border: 1px solid #E2E8F0 !important; border-radius: 14px !important;}
+    [data-testid="stChatInput"], [data-testid="stChatInput"] > div, [data-testid="stChatInput"] textarea {background-color: #F8FAFC !important; color: #0F172A !important; border-color: #CBD5E1 !important;}
+    input, textarea, select, [data-baseweb="select"] > div, [data-baseweb="input"] > div {background-color: #FFFFFF !important; color: #0F172A !important; border-color: #CBD5E1 !important; border-radius: 12px !important;}
     button[kind="secondary"] {background-color: #FFFFFF !important; color: #1E293B !important; border: 1px solid #E2E8F0 !important; border-radius: 20px !important;}
     button[kind="primary"] {background-color: #2563EB !important; border: none !important; border-radius: 20px !important;}
     button[kind="primary"] p, button[kind="primary"] span {color: #FFFFFF !important;}
-    [data-baseweb="checkbox"] input:checked + div {background-color: #2563EB !important;}
     [data-testid="stChatMessageAvatarUser"] {background-color: #E2E8F0 !important; color: #0F172A !important;}
     [data-testid="stChatMessageAvatarAssistant"] {background-color: #2563EB !important; color: #FFFFFF !important;}
     </style>""", unsafe_allow_html=True)
 else:
     st.markdown("""<style>
     #MainMenu, [data-testid="stToolbarActions"], footer {visibility: hidden;}
-    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {background-color: #0D1117 !important; color: #F1F5F9 !important;}
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"], [data-testid="stBottom"], [data-testid="stBottom"] > div {background-color: #0D1117 !important; color: #F1F5F9 !important;}
     [data-testid="stSidebar"] {background-color: #161B22 !important; border-right: 1px solid #21262D !important;}
-    [data-testid="stExpander"], [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stChatMessage"], [data-testid="stPopoverBody"] {background-color: #161B22 !important; border-color: #30363D !important; border-radius: 14px !important;}
-    input, textarea, [data-baseweb="select"] > div, [data-baseweb="input"] > div {background-color: #161B22 !important; color: #F1F5F9 !important; border-color: #30363D !important; border-radius: 12px !important;}
+    [data-testid="stExpander"], [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stChatMessage"], [data-testid="stPopoverBody"], [data-testid="stAudioInput"] > div {background-color: #161B22 !important; border-color: #30363D !important; border-radius: 14px !important;}
+    [data-testid="stChatInput"], [data-testid="stChatInput"] > div, [data-testid="stChatInput"] textarea {background-color: #161B22 !important; color: #F1F5F9 !important; border-color: #30363D !important;}
+    input, textarea, select, [data-baseweb="select"] > div, [data-baseweb="input"] > div {background-color: #161B22 !important; color: #F1F5F9 !important; border-color: #30363D !important; border-radius: 12px !important;}
     button[kind="secondary"] {background-color: #161B22 !important; color: #E2E8F0 !important; border: 1px solid #30363D !important; border-radius: 20px !important;}
     button[kind="primary"] {background-color: #2563EB !important; border: none !important; border-radius: 20px !important;}
     button[kind="primary"] p, button[kind="primary"] span {color: #FFFFFF !important;}
-    [data-baseweb="checkbox"] input:checked + div {background-color: #2563EB !important;}
     [data-testid="stChatMessageAvatarUser"] {background-color: #1E293B !important; color: #F8FAFC !important;}
     [data-testid="stChatMessageAvatarAssistant"] {background-color: #2563EB !important; color: #FFFFFF !important;}
     </style>""", unsafe_allow_html=True)
@@ -388,4 +388,3 @@ elif vue == "📚 Bibliothèque":
             with st.container(border=True):
                 st.markdown(f"### {e['categorie']}")
                 st.markdown(e["contenu"])
-    
