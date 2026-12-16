@@ -1,11 +1,32 @@
+import io
 import time
 import streamlit as st
 from google import genai
 from google.genai import types
+from gtts import gTTS
 
 st.set_page_config(page_title="WorkAbroad AI", page_icon="🌍", layout="centered")
 
+# --- MASQUER LA BARRE D'OUTILS STREAMLIT / GITHUB ---
+st.markdown(
+    """
+    <style>
+    [data-testid="stToolbar"] {visibility: hidden;}
+    footer {visibility: hidden;}
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
+
 client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
+
+ACCENTS_PAYS = {
+    "États-Unis 🇺🇸": "com",
+    "Royaume-Uni 🇬🇧": "co.uk",
+    "Australie 🇦🇺": "com.au",
+    "Canada 🇨🇦": "ca",
+    "Irlande 🇮🇪": "ie",
+}
 
 
 def demander_gemini(contenu, instruction_systeme=None):
@@ -29,13 +50,22 @@ def demander_gemini(contenu, instruction_systeme=None):
                 return None
 
 
+def generer_audio(texte_anglais, pays_choisi):
+    try:
+        tld = ACCENTS_PAYS.get(pays_choisi, "com")
+        tts = gTTS(text=texte_anglais, lang="en", tld=tld)
+        fp = io.BytesIO()
+        tts.write_to_fp(fp)
+        fp.seek(0)
+        return fp
+    except Exception:
+        return None
+
+
 # --- BARRE LATÉRALE : PROFIL & CONTEXTE ---
 with st.sidebar:
     st.header("⚙️ Ton Profil")
-    pays = st.selectbox(
-        "Pays cible",
-        ["États-Unis 🇺🇸", "Royaume-Uni 🇬🇧", "Australie 🇦🇺", "Canada 🇨🇦", "Irlande 🇮🇪"],
-    )
+    pays = st.selectbox("Pays cible", list(ACCENTS_PAYS.keys()))
     poste = st.text_input(
         "Ton poste / secteur",
         value="Ingénieur / Tech",
@@ -46,7 +76,7 @@ with st.sidebar:
         ["Oral / Réunion", "Slack / Teams", "Email professionnel"],
     )
     st.divider()
-    st.caption("Propulsé par Gemini • WorkAbroad AI")
+    st.caption("WorkAbroad AI • Coach Terrain")
 
 # --- EN-TÊTE ---
 st.title("🌍 WorkAbroad AI")
@@ -93,15 +123,28 @@ with tab1:
                 """
                 resultat = demander_gemini(prompt_kit)
                 if resultat:
-                    st.markdown(resultat)
+                    st.session_state.dernier_kit = resultat
                 else:
-                    st.error("⏳ Le serveur Google est momentanément surchargé. Clique à nouveau dans quelques secondes !")
+                    st.error("⏳ Le serveur IA est momentanément surchargé. Clique à nouveau dans quelques secondes !")
+
+    if "dernier_kit" in st.session_state:
+        st.markdown(st.session_state.dernier_kit)
+        with st.expander(f"🔊 Écouter une phrase avec l'accent ({pays})"):
+            phrase_kit = st.text_input(
+                "Colle une phrase d'exemple en anglais ici :",
+                placeholder="Ex: Let's touch base on this tomorrow morning.",
+                key="audio_kit_input",
+            )
+            if st.button("Écouter", key="btn_audio_kit") and phrase_kit:
+                audio_fp = generer_audio(phrase_kit, pays)
+                if audio_fp:
+                    st.audio(audio_fp, format="audio/mp3")
 
 # ==========================================
 # ONGLET 2 : SIMULATEUR CHAT EN CONTINU
 # ==========================================
 with tab2:
-    col_role, col_reset = st.columns([3, 1])
+    col_role, col_bilan, col_reset = st.columns([2.4, 0.9, 0.8])
     with col_role:
         interlocuteur = st.selectbox(
             "Ton interlocuteur :",
@@ -112,17 +155,22 @@ with tab2:
                 "Un collègue lors d'un point d'équipe",
             ],
         )
+    with col_bilan:
+        st.write("")
+        st.write("")
+        demander_bilan = st.button("🏁 Bilan", use_container_width=True)
     with col_reset:
         st.write("")
         st.write("")
         if st.button("🔄 Reset", use_container_width=True):
             st.session_state.messages = []
+            st.session_state.pop("bilan_session", None)
             st.rerun()
 
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
-    chat_box = st.container(height=400)
+    chat_box = st.container(height=380)
     with chat_box:
         if not st.session_state.messages:
             st.info(
@@ -131,6 +179,43 @@ with tab2:
         for msg in st.session_state.messages:
             with st.chat_message(msg["role"]):
                 st.markdown(msg["content"])
+
+    # Bouton audio pour écouter la dernière réplique de l'interlocuteur
+    if st.session_state.messages and st.session_state.messages[-1]["role"] == "assistant":
+        if st.button(f"🔊 Écouter la réplique ({pays})"):
+            replique_anglaise = st.session_state.messages[-1]["content"].split("---")[0].strip()
+            audio_chat = generer_audio(replique_anglaise, pays)
+            if audio_chat:
+                st.audio(audio_chat, format="audio/mp3")
+
+    # Génération du bilan de fin d'entretien
+    if demander_bilan:
+        if len(st.session_state.messages) < 2:
+            st.warning("Échange au moins 1 ou 2 messages avant de générer ton bilan !")
+        else:
+            with st.spinner("Rédaction de ton bilan personnalisé..."):
+                historique_bilan = "\n".join(
+                    [f"{m['role'].upper()}: {m['content']}" for m in st.session_state.messages]
+                )
+                prompt_bilan = f"""
+                Analyse cette simulation professionnelle en anglais ({pays}, secteur : {poste}, interlocuteur : {interlocuteur}).
+                Conversation :
+                {historique_bilan}
+
+                Fais un bilan structuré en français :
+                1. **Note globale sur 20** (crédibilité professionnelle + naturel linguistique).
+                2. **Tes 2 points forts** dans cet échange.
+                3. **Les 2 réflexes à corriger** (tournures trop scolaires ou décalage culturel).
+                4. **3 expressions natives** que tu aurais pu placer pour briller.
+                """
+                res_bilan = demander_gemini(prompt_bilan)
+                if res_bilan:
+                    st.session_state.bilan_session = res_bilan
+
+    if "bilan_session" in st.session_state:
+        with st.container(border=True):
+            st.subheader("📋 Bilan de ton entraînement")
+            st.markdown(st.session_state.bilan_session)
 
     if user_msg := st.chat_input("Écris ta réponse en anglais ici..."):
         st.session_state.messages.append({"role": "user", "content": user_msg})
@@ -158,6 +243,7 @@ with tab2:
                     if reponse_chat:
                         st.markdown(reponse_chat)
                         st.session_state.messages.append({"role": "assistant", "content": reponse_chat})
+                        st.rerun()
                     else:
                         st.session_state.messages.pop()
                         st.error("⏳ Micro-coupure côté Google. Renvoie ton message !")
@@ -188,6 +274,19 @@ with tab3:
                 """
                 resultat_trad = demander_gemini(prompt_trad)
                 if resultat_trad:
-                    st.markdown(resultat_trad)
+                    st.session_state.derniere_trad = resultat_trad
                 else:
-                    st.error("⏳ Le serveur Google est momentanément surchargé. Réessaie dans quelques secondes !")
+                    st.error("⏳ Le serveur IA est momentanément surchargé. Réessaie dans quelques secondes !")
+
+    if "derniere_trad" in st.session_state:
+        st.markdown(st.session_state.derniere_trad)
+        with st.expander(f"🔊 Écouter la prononciation ({pays})"):
+            phrase_trad = st.text_input(
+                "Colle la formulation anglaise que tu veux écouter :",
+                placeholder="Ex: Could we align on the latest figures when you have a moment?",
+                key="audio_trad_input",
+            )
+            if st.button("Écouter", key="btn_audio_trad") and phrase_trad:
+                audio_fp = generer_audio(phrase_trad, pays)
+                if audio_fp:
+                    st.audio(audio_fp, format="audio/mp3")
