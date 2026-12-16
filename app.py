@@ -5,6 +5,7 @@ import streamlit as st
 from google import genai
 from google.genai import types
 from gtts import gTTS
+from supabase import create_client, Client
 
 st.set_page_config(
     page_title="WorkAbroad AI",
@@ -13,7 +14,7 @@ st.set_page_config(
     initial_sidebar_state="collapsed",
 )
 
-# --- MASQUER UNIQUEMENT LES BOUTONS GITHUB / MENU EN HAUT À DROITE ---
+# --- MASQUER LES BOUTONS GITHUB / MENU EN HAUT À DROITE ---
 st.markdown(
     """
     <style>
@@ -26,6 +27,14 @@ st.markdown(
 
 client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
 
+
+@st.cache_resource
+def init_supabase() -> Client:
+    return create_client(st.secrets["SUPABASE_URL"], st.secrets["SUPABASE_KEY"])
+
+
+supabase = init_supabase()
+
 ACCENTS_PAYS = {
     "États-Unis 🇺🇸": "com",
     "Royaume-Uni 🇬🇧": "co.uk",
@@ -34,8 +43,77 @@ ACCENTS_PAYS = {
     "Irlande 🇮🇪": "ie",
 }
 
-if "carnet" not in st.session_state:
-    st.session_state.carnet = []
+if "user" not in st.session_state:
+    st.session_state.user = None
+
+
+# ==========================================
+# ÉCRAN DE CONNEXION / INSCRIPTION
+# ==========================================
+if st.session_state.user is None:
+    st.title("🌍 WorkAbroad AI")
+    st.caption("Ton coach d'anglais pro & codes culturels • Accès membre")
+
+    tab_login, tab_signup = st.tabs(["🔑 Se connecter", "✨ Créer un compte"])
+
+    with tab_login:
+        with st.form("form_login"):
+            email_login = st.text_input("Adresse email", placeholder="prenom@exemple.com")
+            pwd_login = st.text_input("Mot de passe", type="password")
+            submit_login = st.form_submit_button(
+                "Accéder à mon espace", type="primary", use_container_width=True
+            )
+
+            if submit_login:
+                if not email_login or not pwd_login:
+                    st.warning("Remplis ton email et ton mot de passe.")
+                else:
+                    try:
+                        res = supabase.auth.sign_in_with_password({
+                            "email": email_login.strip(),
+                            "password": pwd_login,
+                        })
+                        if res.user:
+                            st.session_state.user = res.user
+                            st.rerun()
+                    except Exception:
+                        st.error("Email ou mot de passe incorrect.")
+
+    with tab_signup:
+        with st.form("form_signup"):
+            email_signup = st.text_input("Adresse email", placeholder="prenom@exemple.com")
+            pwd_signup = st.text_input(
+                "Choisis un mot de passe (6 caractères min.)", type="password"
+            )
+            submit_signup = st.form_submit_button(
+                "Créer mon compte gratuit", type="primary", use_container_width=True
+            )
+
+            if submit_signup:
+                if not email_signup or len(pwd_signup) < 6:
+                    st.warning(
+                        "Entre un email valide et un mot de passe d'au moins 6 caractères."
+                    )
+                else:
+                    try:
+                        res = supabase.auth.sign_up({
+                            "email": email_signup.strip(),
+                            "password": pwd_signup,
+                        })
+                        if res.user:
+                            st.session_state.user = res.user
+                            st.rerun()
+                    except Exception as e:
+                        st.error(f"Impossible de créer le compte : {e}")
+
+    st.stop()
+
+
+# ==========================================
+# FONCTIONS PRINCIPALES (UTILISATEUR CONNECTÉ)
+# ==========================================
+user_id = st.session_state.user.id
+user_email = st.session_state.user.email
 
 
 def demander_gemini(contenu, instruction_systeme=None):
@@ -82,14 +160,45 @@ def extraire_phrases_anglaises(texte, max_phrases=3):
     return uniques
 
 
-def ajouter_au_carnet(categorie, contenu):
-    entree = f"### {categorie}\n{contenu}\n"
-    if entree not in st.session_state.carnet:
-        st.session_state.carnet.append(entree)
+def sauvegarder_dans_carnet(categorie, contenu):
+    try:
+        supabase.table("carnet").insert({
+            "user_id": user_id,
+            "categorie": categorie,
+            "contenu": contenu,
+        }).execute()
+    except Exception:
+        pass
 
 
-# --- EN-TÊTE ---
-st.title("🌍 WorkAbroad AI")
+def charger_carnet():
+    try:
+        res = (
+            supabase.table("carnet")
+            .select("*")
+            .eq("user_id", user_id)
+            .order("id", desc=True)
+            .execute()
+        )
+        return res.data or []
+    except Exception:
+        return []
+
+
+# --- EN-TÊTE & DÉCONNEXION ---
+col_title, col_logout = st.columns([3.5, 1.2])
+with col_title:
+    st.title("🌍 WorkAbroad AI")
+with col_logout:
+    st.write("")
+    if st.button("🚪 Déconnexion", use_container_width=True):
+        try:
+            supabase.auth.sign_out()
+        except Exception:
+            pass
+        st.session_state.user = None
+        st.session_state.messages = []
+        st.rerun()
 
 # --- RÉGLAGES ACCESSIBLES SUR TÉLÉPHONE & ORDI ---
 with st.expander("⚙️ Configurer mon pays, poste & canal", expanded=True):
@@ -108,13 +217,15 @@ with st.expander("⚙️ Configurer mon pays, poste & canal", expanded=True):
             ["Oral / Réunion", "Slack / Teams", "Email professionnel"],
         )
 
-st.caption(f"Coach d'anglais pro & codes culturels • **{pays}** • **{poste}** ({canal})")
+st.caption(f"Connecté : **{user_email}** • **{pays}** • **{poste}** ({canal})")
+
+entrees_carnet = charger_carnet()
 
 tab1, tab2, tab3, tab4 = st.tabs([
     "🎯 Kit Terrain",
     "💬 Simulateur",
     "🧠 Traducteur",
-    f"📓 Carnet ({len(st.session_state.carnet)})",
+    f"📓 Carnet ({len(entrees_carnet)})",
 ])
 
 # ==========================================
@@ -124,11 +235,17 @@ with tab1:
     st.write("**Besoin d'inspiration pour tester ?** Clique sur un scénario :")
     c1, c2, c3 = st.columns(3)
     if c1.button("📊 Point avec mon manager", use_container_width=True):
-        st.session_state.situation_input = "Faire un point d'avancement hebdomadaire avec mon manager et signaler un léger retard."
+        st.session_state.situation_input = (
+            "Faire un point d'avancement hebdomadaire avec mon manager et signaler un léger retard."
+        )
     if c2.button("🤝 Première réunion client", use_container_width=True):
-        st.session_state.situation_input = "Me présenter lors d'un premier appel client et poser des questions sur leurs besoins."
+        st.session_state.situation_input = (
+            "Me présenter lors d'un premier appel client et poser des questions sur leurs besoins."
+        )
     if c3.button("💰 Négocier un délai", use_container_width=True):
-        st.session_state.situation_input = "Expliquer poliment que la deadline est trop courte et proposer un nouveau planning."
+        st.session_state.situation_input = (
+            "Expliquer poliment que la deadline est trop courte et proposer un nouveau planning."
+        )
 
     situation = st.text_area(
         "Ou décris ta situation précise :",
@@ -153,13 +270,20 @@ with tab1:
                 resultat = demander_gemini(prompt_kit)
                 if resultat:
                     st.session_state.dernier_kit = resultat
-                    ajouter_au_carnet(f"🎯 Kit Terrain ({pays} - {situation[:40]}...)", resultat)
+                    sauvegarder_dans_carnet(
+                        f"🎯 Kit Terrain ({pays} - {situation[:40]}...)", resultat
+                    )
+                    st.rerun()
                 else:
-                    st.error("⏳ Le serveur IA est momentanément surchargé. Réessaie dans quelques secondes !")
+                    st.error(
+                        "⏳ Le serveur IA est momentanément surchargé. Réessaie dans quelques secondes !"
+                    )
 
     if "dernier_kit" in st.session_state:
         st.markdown(st.session_state.dernier_kit)
-        phrases_kit = extraire_phrases_anglaises(st.session_state.dernier_kit, max_phrases=3)
+        phrases_kit = extraire_phrases_anglaises(
+            st.session_state.dernier_kit, max_phrases=3
+        )
         if phrases_kit:
             st.divider()
             st.subheader(f"🔊 Écouter les phrases clés ({pays})")
@@ -222,9 +346,14 @@ with tab2:
             with st.chat_message(msg["role"]):
                 st.markdown(msg["content"])
 
-    if st.session_state.messages and st.session_state.messages[-1]["role"] == "assistant":
+    if (
+        st.session_state.messages
+        and st.session_state.messages[-1]["role"] == "assistant"
+    ):
         if st.button(f"🔊 Écouter la réplique ({pays})"):
-            replique_anglaise = st.session_state.messages[-1]["content"].split("---")[0].strip()
+            replique_anglaise = (
+                st.session_state.messages[-1]["content"].split("---")[0].strip()
+            )
             audio_chat = generer_audio(replique_anglaise, pays)
             if audio_chat:
                 st.audio(audio_chat, format="audio/mp3")
@@ -235,7 +364,10 @@ with tab2:
         else:
             with st.spinner("Rédaction de ton bilan personnalisé..."):
                 historique_bilan = "\n".join(
-                    [f"{m['role'].upper()}: {m['content']}" for m in st.session_state.messages]
+                    [
+                        f"{m['role'].upper()}: {m['content']}"
+                        for m in st.session_state.messages
+                    ]
                 )
                 prompt_bilan = f"""
                 Analyse cette simulation professionnelle en anglais ({pays}, secteur : {poste}, interlocuteur : {interlocuteur}).
@@ -251,7 +383,10 @@ with tab2:
                 res_bilan = demander_gemini(prompt_bilan)
                 if res_bilan:
                     st.session_state.bilan_session = res_bilan
-                    ajouter_au_carnet(f"🏁 Bilan Simulateur ({interlocuteur} - {pays})", res_bilan)
+                    sauvegarder_dans_carnet(
+                        f"🏁 Bilan Simulateur ({interlocuteur} - {pays})", res_bilan
+                    )
+                    st.rerun()
 
     if "bilan_session" in st.session_state:
         with st.container(border=True):
@@ -277,7 +412,9 @@ with tab2:
         contenu_api = [user_msg]
 
     if nouveau_message_contenu and contenu_api:
-        st.session_state.messages.append({"role": "user", "content": nouveau_message_contenu})
+        st.session_state.messages.append(
+            {"role": "user", "content": nouveau_message_contenu}
+        )
 
         historique = "\n".join(
             [f"{m['role'].upper()}: {m['content']}" for m in st.session_state.messages]
@@ -292,13 +429,19 @@ with tab2:
         """
 
         with st.spinner("Ton interlocuteur analyse et rédige sa réponse..."):
-            requete = [f"Historique :\n{historique}\nDernière intervention de l'utilisateur :"] + contenu_api
+            requete = [
+                f"Historique :\n{historique}\nDernière intervention de l'utilisateur :"
+            ] + contenu_api
             reponse_chat = demander_gemini(requete, instruction_systeme=system_chat)
             if reponse_chat:
-                st.session_state.messages.append({"role": "assistant", "content": reponse_chat})
+                st.session_state.messages.append(
+                    {"role": "assistant", "content": reponse_chat}
+                )
                 if "---" in reponse_chat:
                     feedback_seul = reponse_chat.split("---", 1)[1].strip()
-                    ajouter_au_carnet(f"💡 Correction Coach ({pays})", feedback_seul)
+                    sauvegarder_dans_carnet(
+                        f"💡 Correction Coach ({pays})", feedback_seul
+                    )
                 st.rerun()
             else:
                 st.session_state.messages.pop()
@@ -331,13 +474,20 @@ with tab3:
                 resultat_trad = demander_gemini(prompt_trad)
                 if resultat_trad:
                     st.session_state.derniere_trad = resultat_trad
-                    ajouter_au_carnet(f"🧠 Traduction ({intention[:40]}...)", resultat_trad)
+                    sauvegarder_dans_carnet(
+                        f"🧠 Traduction ({intention[:40]}...)", resultat_trad
+                    )
+                    st.rerun()
                 else:
-                    st.error("⏳ Le serveur IA est momentanément surchargé. Réessaie dans quelques secondes !")
+                    st.error(
+                        "⏳ Le serveur IA est momentanément surchargé. Réessaie dans quelques secondes !"
+                    )
 
     if "derniere_trad" in st.session_state:
         st.markdown(st.session_state.derniere_trad)
-        phrases_trad = extraire_phrases_anglaises(st.session_state.derniere_trad, max_phrases=3)
+        phrases_trad = extraire_phrases_anglaises(
+            st.session_state.derniere_trad, max_phrases=3
+        )
         if phrases_trad:
             st.divider()
             st.subheader(f"🔊 Écouter les 3 versions ({pays})")
@@ -350,32 +500,45 @@ with tab3:
                     st.audio(audio_fp, format="audio/mp3")
 
 # ==========================================
-# ONGLET 4 : MON CARNET DE RÉVISION
+# ONGLET 4 : MON CARNET PERSISTANT
 # ==========================================
 with tab4:
     st.subheader("📓 Ton Carnet de Terrain")
-    st.caption("Toutes les expressions, traductions et corrections de ta session sont sauvegardées automatiquement ici.")
+    st.caption(
+        "Sauvegardé automatiquement sur ton compte — disponible sur ton Mac et ton téléphone."
+    )
 
-    if not st.session_state.carnet:
-        st.info("Ton carnet est encore vide. Génère un Kit Terrain, fais un jeu de rôle ou traduis une intention pour le remplir automatiquement !")
+    if not entrees_carnet:
+        st.info(
+            "Ton carnet est encore vide. Génère un Kit Terrain, fais un jeu de rôle ou traduis une intention pour le remplir automatiquement !"
+        )
     else:
+        blocs_texte = [
+            f"### {e['categorie']}\n{e['contenu']}" for e in entrees_carnet
+        ]
+        contenu_export = "# WorkAbroad AI - Fiche Mémo\n\n" + "\n\n---\n\n".join(
+            blocs_texte
+        )
+
         col_dl, col_clear = st.columns([2, 1])
-        contenu_export = "# WorkAbroad AI - Fiche Mémo\n\n" + "\n---\n\n".join(st.session_state.carnet)
         with col_dl:
             st.download_button(
-                label="⬇️ Télécharger ma fiche mémo (.txt)",
-                data=contenu_export,
+                label="⬇️ Télécharger (.txt)",
+                data=contenu_export.encode("utf-8"),
                 file_name="workabroad_fiche_memo.txt",
-                mime="text/plain",
+                mime="text/plain;charset=utf-8",
                 type="primary",
                 use_container_width=True,
             )
         with col_clear:
             if st.button("🗑️ Vider le carnet", use_container_width=True):
-                st.session_state.carnet = []
+                supabase.table("carnet").delete().eq("user_id", user_id).execute()
                 st.rerun()
 
+        with st.expander("📋 Ou copier toute ma fiche mémo en 1 clic (idéal sur iPhone)"):
+            st.code(contenu_export, language="markdown")
+
         st.divider()
-        for item in reversed(st.session_state.carnet):
+        for e in entrees_carnet:
             with st.container(border=True):
-                st.markdown(item)
+                st.markdown(f"### {e['categorie']}\n{e['contenu']}")
