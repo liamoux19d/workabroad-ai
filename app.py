@@ -1,17 +1,23 @@
 import io
+import re
 import time
 import streamlit as st
 from google import genai
 from google.genai import types
 from gtts import gTTS
 
-st.set_page_config(page_title="WorkAbroad AI", page_icon="🌍", layout="centered")
+st.set_page_config(
+    page_title="WorkAbroad AI",
+    page_icon="🌍",
+    layout="centered",
+    initial_sidebar_state="collapsed",
+)
 
-# --- MASQUER LA BARRE D'OUTILS STREAMLIT / GITHUB ---
+# --- MASQUER UNIQUEMENT LES BOUTONS GITHUB / MENU EN HAUT À DROITE ---
 st.markdown(
     """
     <style>
-    [data-testid="stToolbar"] {visibility: hidden;}
+    [data-testid="stToolbarActions"] {visibility: hidden;}
     footer {visibility: hidden;}
     </style>
     """,
@@ -27,6 +33,9 @@ ACCENTS_PAYS = {
     "Canada 🇨🇦": "ca",
     "Irlande 🇮🇪": "ie",
 }
+
+if "carnet" not in st.session_state:
+    st.session_state.carnet = []
 
 
 def demander_gemini(contenu, instruction_systeme=None):
@@ -62,30 +71,50 @@ def generer_audio(texte_anglais, pays_choisi):
         return None
 
 
-# --- BARRE LATÉRALE : PROFIL & CONTEXTE ---
-with st.sidebar:
-    st.header("⚙️ Ton Profil")
-    pays = st.selectbox("Pays cible", list(ACCENTS_PAYS.keys()))
-    poste = st.text_input(
-        "Ton poste / secteur",
-        value="Ingénieur / Tech",
-        placeholder="Ex: Finance, Marketing, Ingénieur...",
-    )
-    canal = st.radio(
-        "Canal de communication",
-        ["Oral / Réunion", "Slack / Teams", "Email professionnel"],
-    )
-    st.divider()
-    st.caption("WorkAbroad AI • Coach Terrain")
+def extraire_phrases_anglaises(texte, max_phrases=3):
+    phrases = re.findall(r'"([A-Za-z][^"]{8,180})"', texte)
+    uniques = []
+    for p in phrases:
+        if p not in uniques:
+            uniques.append(p)
+        if len(uniques) >= max_phrases:
+            break
+    return uniques
+
+
+def ajouter_au_carnet(categorie, contenu):
+    entree = f"### {categorie}\n{contenu}\n"
+    if entree not in st.session_state.carnet:
+        st.session_state.carnet.append(entree)
+
 
 # --- EN-TÊTE ---
 st.title("🌍 WorkAbroad AI")
-st.caption(f"Coach d'anglais pro & codes culturels • **{pays}** ({canal})")
 
-tab1, tab2, tab3 = st.tabs([
-    "🎯 Kit Mots-Clés Terrain",
-    "💬 Simulateur Chat",
-    "🧠 Traducteur d'Intention",
+# --- RÉGLAGES ACCESSIBLES SUR TÉLÉPHONE & ORDI ---
+with st.expander("⚙️ Configurer mon pays, poste & canal", expanded=True):
+    col_p1, col_p2, col_p3 = st.columns(3)
+    with col_p1:
+        pays = st.selectbox("Pays cible", list(ACCENTS_PAYS.keys()))
+    with col_p2:
+        poste = st.text_input(
+            "Ton poste / secteur",
+            value="Ingénieur / Tech",
+            placeholder="Ex: Finance, Marketing...",
+        )
+    with col_p3:
+        canal = st.selectbox(
+            "Canal",
+            ["Oral / Réunion", "Slack / Teams", "Email professionnel"],
+        )
+
+st.caption(f"Coach d'anglais pro & codes culturels • **{pays}** • **{poste}** ({canal})")
+
+tab1, tab2, tab3, tab4 = st.tabs([
+    "🎯 Kit Terrain",
+    "💬 Simulateur",
+    "🧠 Traducteur",
+    f"📓 Carnet ({len(st.session_state.carnet)})",
 ])
 
 # ==========================================
@@ -110,7 +139,7 @@ with tab1:
 
     if st.button("Générer mon kit terrain", type="primary", use_container_width=True):
         if not poste or not situation:
-            st.warning("Renseigne ton poste dans le menu à gauche et décris ta situation.")
+            st.warning("Renseigne ton poste en haut et décris ta situation.")
         else:
             with st.spinner("Analyse des codes locaux en cours..."):
                 prompt_kit = f"""
@@ -118,69 +147,81 @@ with tab1:
                 Pays : {pays} | Poste : {poste} | Canal : {canal} | Situation : {situation}
                 Donne uniquement :
                 1. 5 mots-clés ou expressions idiomatiques indispensables sur le terrain (adaptés au canal '{canal}').
-                2. Pour chaque expression : traduction réelle, quand l'utiliser, et un exemple concret.
+                2. Pour chaque expression : traduction réelle, quand l'utiliser, et un exemple concret en anglais entre guillemets doubles "...".
                 3. L'erreur culturelle n°1 à éviter absolument dans ce pays.
                 """
                 resultat = demander_gemini(prompt_kit)
                 if resultat:
                     st.session_state.dernier_kit = resultat
+                    ajouter_au_carnet(f"🎯 Kit Terrain ({pays} - {situation[:40]}...)", resultat)
                 else:
-                    st.error("⏳ Le serveur IA est momentanément surchargé. Clique à nouveau dans quelques secondes !")
+                    st.error("⏳ Le serveur IA est momentanément surchargé. Réessaie dans quelques secondes !")
 
     if "dernier_kit" in st.session_state:
         st.markdown(st.session_state.dernier_kit)
-        with st.expander(f"🔊 Écouter une phrase avec l'accent ({pays})"):
-            phrase_kit = st.text_input(
-                "Colle une phrase d'exemple en anglais ici :",
-                placeholder="Ex: Let's touch base on this tomorrow morning.",
-                key="audio_kit_input",
-            )
-            if st.button("Écouter", key="btn_audio_kit") and phrase_kit:
-                audio_fp = generer_audio(phrase_kit, pays)
+        phrases_kit = extraire_phrases_anglaises(st.session_state.dernier_kit, max_phrases=3)
+        if phrases_kit:
+            st.divider()
+            st.subheader(f"🔊 Écouter les phrases clés ({pays})")
+            for phrase in phrases_kit:
+                st.caption(f"🗣️ *« {phrase} »*")
+                audio_fp = generer_audio(phrase, pays)
                 if audio_fp:
                     st.audio(audio_fp, format="audio/mp3")
 
 # ==========================================
-# ONGLET 2 : SIMULATEUR CHAT EN CONTINU
+# ONGLET 2 : SIMULATEUR CHAT & VOCAL
 # ==========================================
 with tab2:
-    col_role, col_bilan, col_reset = st.columns([2.4, 0.9, 0.8])
-    with col_role:
-        interlocuteur = st.selectbox(
-            "Ton interlocuteur :",
-            [
-                "Un manager direct et pressé",
-                "Un recruteur en entretien d'embauche",
-                "Un client exigeant",
-                "Un collègue lors d'un point d'équipe",
-            ],
-        )
+    interlocuteur = st.selectbox(
+        "Ton interlocuteur :",
+        [
+            "Un manager direct et pressé",
+            "Un recruteur en entretien d'embauche",
+            "Un client exigeant",
+            "Un collègue lors d'un point d'équipe",
+        ],
+    )
+    col_start, col_bilan, col_reset = st.columns(3)
+    with col_start:
+        lancer_scenario = st.button("🎬 Démarrer", use_container_width=True)
     with col_bilan:
-        st.write("")
-        st.write("")
         demander_bilan = st.button("🏁 Bilan", use_container_width=True)
     with col_reset:
-        st.write("")
-        st.write("")
         if st.button("🔄 Reset", use_container_width=True):
             st.session_state.messages = []
             st.session_state.pop("bilan_session", None)
+            st.session_state.pop("last_audio_bytes", None)
             st.rerun()
 
     if "messages" not in st.session_state:
         st.session_state.messages = []
 
-    chat_box = st.container(height=380)
+    if lancer_scenario:
+        with st.spinner("Ton interlocuteur démarre la réunion..."):
+            prompt_ouverture = f"""
+            Tu joues le rôle de : {interlocuteur} dans le secteur '{poste}' en {pays} (contexte : {canal}).
+            Lance directement la conversation en anglais (2 à 3 phrases naturelles et réalistes du pays) en posant une première question concrète à l'utilisateur.
+            N'ajoute pas de traduction française, reste 100% dans ton personnage.
+            """
+            ouverture = demander_gemini(prompt_ouverture)
+            if ouverture:
+                st.session_state.messages = [{"role": "assistant", "content": ouverture}]
+                st.session_state.pop("bilan_session", None)
+                st.rerun()
+            else:
+                st.error("⏳ Micro-coupure Google. Clique à nouveau sur Démarrer !")
+
+    chat_box = st.container(height=360)
     with chat_box:
         if not st.session_state.messages:
             st.info(
-                f"Écris ta première phrase en anglais ci-dessous pour lancer le jeu de rôle avec **{interlocuteur.lower()}** ({pays})."
+                f"Appuie sur **🎬 Démarrer** pour que **{interlocuteur.lower()}** lance l'échange, ou écris/parle directement ci-dessous."
             )
         for msg in st.session_state.messages:
             with st.chat_message(msg["role"]):
                 st.markdown(msg["content"])
 
-    # Bouton audio pour écouter la dernière réplique de l'interlocuteur
     if st.session_state.messages and st.session_state.messages[-1]["role"] == "assistant":
         if st.button(f"🔊 Écouter la réplique ({pays})"):
             replique_anglaise = st.session_state.messages[-1]["content"].split("---")[0].strip()
@@ -188,7 +229,6 @@ with tab2:
             if audio_chat:
                 st.audio(audio_chat, format="audio/mp3")
 
-    # Génération du bilan de fin d'entretien
     if demander_bilan:
         if len(st.session_state.messages) < 2:
             st.warning("Échange au moins 1 ou 2 messages avant de générer ton bilan !")
@@ -211,42 +251,58 @@ with tab2:
                 res_bilan = demander_gemini(prompt_bilan)
                 if res_bilan:
                     st.session_state.bilan_session = res_bilan
+                    ajouter_au_carnet(f"🏁 Bilan Simulateur ({interlocuteur} - {pays})", res_bilan)
 
     if "bilan_session" in st.session_state:
         with st.container(border=True):
             st.subheader("📋 Bilan de ton entraînement")
             st.markdown(st.session_state.bilan_session)
 
-    if user_msg := st.chat_input("Écris ta réponse en anglais ici..."):
-        st.session_state.messages.append({"role": "user", "content": user_msg})
-        with chat_box:
-            with st.chat_message("user"):
-                st.markdown(user_msg)
+    audio_utilisateur = st.audio_input("🎙️ Ou réponds à l'oral avec ton micro :")
+    user_msg = st.chat_input("Ou écris ta réponse en anglais ici...")
 
-            historique = "\n".join(
-                [f"{m['role'].upper()}: {m['content']}" for m in st.session_state.messages]
-            )
+    nouveau_message_contenu = None
+    contenu_api = None
 
-            system_chat = f"""
-            Tu joues le rôle de : {interlocuteur} dans le secteur '{poste}' en {pays} (contexte : {canal}).
-            Réponds à l'utilisateur en restant 100% dans ton personnage en anglais naturel et authentique du pays.
-            Puis, à la toute fin de ta réponse, ajoute une séparation '---' suivie d'un court encadré en français :
-            **💡 Feedback Coach :** une reformulation plus native de sa phrase + une note de crédibilité sur 10.
-            """
+    if audio_utilisateur is not None:
+        audio_bytes = audio_utilisateur.getvalue()
+        if audio_bytes != st.session_state.get("last_audio_bytes"):
+            st.session_state.last_audio_bytes = audio_bytes
+            nouveau_message_contenu = "🎙️ *(Message vocal envoyé)*"
+            contenu_api = [
+                types.Part.from_bytes(data=audio_bytes, mime_type="audio/wav"),
+            ]
+    elif user_msg:
+        nouveau_message_contenu = user_msg
+        contenu_api = [user_msg]
 
-            with st.chat_message("assistant"):
-                with st.spinner("Ton interlocuteur rédige sa réponse..."):
-                    reponse_chat = demander_gemini(
-                        f"Historique de la conversation :\n{historique}",
-                        instruction_systeme=system_chat,
-                    )
-                    if reponse_chat:
-                        st.markdown(reponse_chat)
-                        st.session_state.messages.append({"role": "assistant", "content": reponse_chat})
-                        st.rerun()
-                    else:
-                        st.session_state.messages.pop()
-                        st.error("⏳ Micro-coupure côté Google. Renvoie ton message !")
+    if nouveau_message_contenu and contenu_api:
+        st.session_state.messages.append({"role": "user", "content": nouveau_message_contenu})
+
+        historique = "\n".join(
+            [f"{m['role'].upper()}: {m['content']}" for m in st.session_state.messages]
+        )
+
+        system_chat = f"""
+        Tu joues le rôle de : {interlocuteur} dans le secteur '{poste}' en {pays} (contexte : {canal}).
+        Si l'utilisateur t'envoie un enregistrement audio, comprends ce qu'il a dit en anglais.
+        Réponds-lui en restant 100% dans ton personnage en anglais naturel et authentique du pays.
+        Puis, à la toute fin de ta réponse, ajoute une séparation '---' suivie d'un court encadré en français :
+        **💡 Feedback Coach :** ce que tu as compris (si vocal) + une reformulation plus native + une note de crédibilité sur 10.
+        """
+
+        with st.spinner("Ton interlocuteur analyse et rédige sa réponse..."):
+            requete = [f"Historique :\n{historique}\nDernière intervention de l'utilisateur :"] + contenu_api
+            reponse_chat = demander_gemini(requete, instruction_systeme=system_chat)
+            if reponse_chat:
+                st.session_state.messages.append({"role": "assistant", "content": reponse_chat})
+                if "---" in reponse_chat:
+                    feedback_seul = reponse_chat.split("---", 1)[1].strip()
+                    ajouter_au_carnet(f"💡 Correction Coach ({pays})", feedback_seul)
+                st.rerun()
+            else:
+                st.session_state.messages.pop()
+                st.error("⏳ Micro-coupure côté Google. Renvoie ta réponse !")
 
 # ==========================================
 # ONGLET 3 : TRADUCTEUR D'INTENTION
@@ -266,7 +322,7 @@ with tab3:
                 prompt_trad = f"""
                 Tu es un expert en communication interculturelle ({pays}, secteur : {poste}, canal : {canal}).
                 L'utilisateur veut exprimer cette idée en français : "{intention}"
-                Propose-lui 3 formulations en anglais parfaitement adaptées aux codes de {pays} :
+                Propose-lui 3 formulations en anglais parfaitement adaptées aux codes de {pays} (mets chaque phrase anglaise entre guillemets doubles "...") :
                 1. **Version Diplomate** (pour préserver la relation et éviter tout conflit)
                 2. **Version Directe & Efficace** (claire, professionnelle, droit au but)
                 3. **Version Ultra-Native** (comme le dirait un collègue local au quotidien)
@@ -275,18 +331,51 @@ with tab3:
                 resultat_trad = demander_gemini(prompt_trad)
                 if resultat_trad:
                     st.session_state.derniere_trad = resultat_trad
+                    ajouter_au_carnet(f"🧠 Traduction ({intention[:40]}...)", resultat_trad)
                 else:
                     st.error("⏳ Le serveur IA est momentanément surchargé. Réessaie dans quelques secondes !")
 
     if "derniere_trad" in st.session_state:
         st.markdown(st.session_state.derniere_trad)
-        with st.expander(f"🔊 Écouter la prononciation ({pays})"):
-            phrase_trad = st.text_input(
-                "Colle la formulation anglaise que tu veux écouter :",
-                placeholder="Ex: Could we align on the latest figures when you have a moment?",
-                key="audio_trad_input",
-            )
-            if st.button("Écouter", key="btn_audio_trad") and phrase_trad:
-                audio_fp = generer_audio(phrase_trad, pays)
+        phrases_trad = extraire_phrases_anglaises(st.session_state.derniere_trad, max_phrases=3)
+        if phrases_trad:
+            st.divider()
+            st.subheader(f"🔊 Écouter les 3 versions ({pays})")
+            labels = ["1️⃣ Diplomate", "2️⃣ Directe & Efficace", "3️⃣ Ultra-Native"]
+            for idx, phrase in enumerate(phrases_trad):
+                titre = labels[idx] if idx < len(labels) else f"Option {idx + 1}"
+                st.caption(f"**{titre} :** *« {phrase} »*")
+                audio_fp = generer_audio(phrase, pays)
                 if audio_fp:
                     st.audio(audio_fp, format="audio/mp3")
+
+# ==========================================
+# ONGLET 4 : MON CARNET DE RÉVISION
+# ==========================================
+with tab4:
+    st.subheader("📓 Ton Carnet de Terrain")
+    st.caption("Toutes les expressions, traductions et corrections de ta session sont sauvegardées automatiquement ici.")
+
+    if not st.session_state.carnet:
+        st.info("Ton carnet est encore vide. Génère un Kit Terrain, fais un jeu de rôle ou traduis une intention pour le remplir automatiquement !")
+    else:
+        col_dl, col_clear = st.columns([2, 1])
+        contenu_export = "# WorkAbroad AI - Fiche Mémo\n\n" + "\n---\n\n".join(st.session_state.carnet)
+        with col_dl:
+            st.download_button(
+                label="⬇️ Télécharger ma fiche mémo (.txt)",
+                data=contenu_export,
+                file_name="workabroad_fiche_memo.txt",
+                mime="text/plain",
+                type="primary",
+                use_container_width=True,
+            )
+        with col_clear:
+            if st.button("🗑️ Vider le carnet", use_container_width=True):
+                st.session_state.carnet = []
+                st.rerun()
+
+        st.divider()
+        for item in reversed(st.session_state.carnet):
+            with st.container(border=True):
+                st.markdown(item)
