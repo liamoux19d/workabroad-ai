@@ -10,8 +10,10 @@ st.set_page_config(page_title="WorkAbroad AI", page_icon="🌍", layout="centere
 
 defaults = {
     "theme": "dark", "user": None, "carnet_local": [], "chat_ia": [],
-    "messages": [], "mode_vue": "💬 Chat IA", "temp_chat": False,
-    "pays": "États-Unis 🇺🇸", "poste": "Ingénieur / Tech", "canal": "Oral / Réunion"
+    "messages": [], "mode_vue": "💬 Chat", "temp_chat": False,
+    "pays": "États-Unis 🇺🇸", "poste": "Ingénieur / Tech", "canal": "Oral / Réunion",
+    "recherche_active": None, "projets": [{"nom": "Mission & Expat", "note": "Notes clés, deadlines et codes locaux"}],
+    "projet_actif": "Mission & Expat", "notif_toast": True, "auto_save_chat": False, "vitesse_note": "Standard"
 }
 for k, v in defaults.items():
     if k not in st.session_state:
@@ -26,8 +28,8 @@ if st.session_state.theme == "light":
     [data-testid="stExpander"], [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stChatMessage"], [data-testid="stPopoverBody"], [data-testid="stAudioInput"] > div {background-color: #F8FAFC !important; border: 1px solid #E2E8F0 !important; border-radius: 14px !important;}
     [data-testid="stChatInput"], [data-testid="stChatInput"] > div, [data-testid="stChatInput"] textarea {background-color: #F8FAFC !important; color: #0F172A !important; border-color: #CBD5E1 !important;}
     input, textarea, select, [data-baseweb="select"] > div, [data-baseweb="input"] > div {background-color: #FFFFFF !important; color: #0F172A !important; border-color: #CBD5E1 !important; border-radius: 12px !important;}
-    button[kind="secondary"] {background-color: #FFFFFF !important; color: #1E293B !important; border: 1px solid #E2E8F0 !important; border-radius: 20px !important;}
-    button[kind="primary"] {background-color: #2563EB !important; border: none !important; border-radius: 20px !important;}
+    button[kind="secondary"] {background-color: #FFFFFF !important; color: #1E293B !important; border: 1px solid #E2E8F0 !important; border-radius: 16px !important;}
+    button[kind="primary"] {background-color: #2563EB !important; border: none !important; border-radius: 16px !important;}
     button[kind="primary"] p, button[kind="primary"] span {color: #FFFFFF !important;}
     [data-testid="stChatMessageAvatarUser"] {background-color: #E2E8F0 !important; color: #0F172A !important;}
     [data-testid="stChatMessageAvatarAssistant"] {background-color: #2563EB !important; color: #FFFFFF !important;}
@@ -40,8 +42,8 @@ else:
     [data-testid="stExpander"], [data-testid="stVerticalBlockBorderWrapper"], [data-testid="stChatMessage"], [data-testid="stPopoverBody"], [data-testid="stAudioInput"] > div {background-color: #161B22 !important; border-color: #30363D !important; border-radius: 14px !important;}
     [data-testid="stChatInput"], [data-testid="stChatInput"] > div, [data-testid="stChatInput"] textarea {background-color: #161B22 !important; color: #F1F5F9 !important; border-color: #30363D !important;}
     input, textarea, select, [data-baseweb="select"] > div, [data-baseweb="input"] > div {background-color: #161B22 !important; color: #F1F5F9 !important; border-color: #30363D !important; border-radius: 12px !important;}
-    button[kind="secondary"] {background-color: #161B22 !important; color: #E2E8F0 !important; border: 1px solid #30363D !important; border-radius: 20px !important;}
-    button[kind="primary"] {background-color: #2563EB !important; border: none !important; border-radius: 20px !important;}
+    button[kind="secondary"] {background-color: #161B22 !important; color: #E2E8F0 !important; border: 1px solid #30363D !important; border-radius: 16px !important;}
+    button[kind="primary"] {background-color: #2563EB !important; border: none !important; border-radius: 16px !important;}
     button[kind="primary"] p, button[kind="primary"] span {color: #FFFFFF !important;}
     [data-testid="stChatMessageAvatarUser"] {background-color: #1E293B !important; color: #F8FAFC !important;}
     [data-testid="stChatMessageAvatarAssistant"] {background-color: #2563EB !important; color: #FFFFFF !important;}
@@ -55,6 +57,10 @@ def init_supabase() -> Client:
 
 supabase = init_supabase()
 ACCENTS = {"États-Unis 🇺🇸": "com", "Royaume-Uni 🇬🇧": "co.uk", "Australie 🇦🇺": "com.au", "Canada 🇨🇦": "ca", "Irlande 🇮🇪": "ie"}
+
+def notifier(msg):
+    if st.session_state.notif_toast:
+        st.toast(msg)
 
 def demander_gemini(contenu, sys_inst=None):
     cfg = types.GenerateContentConfig(system_instruction=sys_inst) if sys_inst else None
@@ -98,13 +104,14 @@ def sync_carnet(uid):
 def sauver_carnet(cat, txt):
     if st.session_state.temp_chat:
         return
+    tag = f"[{st.session_state.projet_actif}] {cat}"
     if st.session_state.user:
         try:
-            supabase.table("carnet").insert({"user_id": st.session_state.user.id, "categorie": cat, "contenu": txt}).execute()
+            supabase.table("carnet").insert({"user_id": st.session_state.user.id, "categorie": tag, "contenu": txt}).execute()
             return
         except Exception:
             pass
-    st.session_state.carnet_local.insert(0, {"categorie": cat, "contenu": txt})
+    st.session_state.carnet_local.insert(0, {"categorie": tag, "contenu": txt})
 
 def lire_carnet():
     if st.session_state.user:
@@ -113,49 +120,64 @@ def lire_carnet():
         except Exception:
             pass
     return st.session_state.carnet_local
+
+def supprimer_note(note):
+    if st.session_state.user and "id" in note:
+        try:
+            supabase.table("carnet").delete().eq("id", note["id"]).execute()
+            return
+        except Exception:
+            pass
+    st.session_state.carnet_local = [x for x in st.session_state.carnet_local if x != note]
 notes = lire_carnet()
 
 with st.sidebar:
     if st.button("✏️ Nouveau chat", type="primary", use_container_width=True):
         st.session_state.chat_ia = []
-        st.session_state.mode_vue = "💬 Chat IA"
+        st.session_state.recherche_active = None
+        st.session_state.mode_vue = "💬 Chat"
         st.rerun()
 
-    recherche_side = st.text_input("🔍 Rechercher", placeholder="Filtrer mon carnet...", label_visibility="collapsed")
+    filtre_rech = st.text_input("🔍 Rechercher", placeholder="Filtrer mes recherches...", label_visibility="collapsed")
 
-    st.markdown("**🧭 Explorer**")
-    for outil in ["💬 Chat IA", "🎯 Kit Terrain", "🎙️ Simulateur Vocal", "🧠 Traducteur", f"📚 Bibliothèque ({len(notes)})"]:
-        if st.button(outil, use_container_width=True):
-            st.session_state.mode_vue = outil.split(" (")[0]
-            st.rerun()
+    st.markdown("**🕒 Recherches récentes**")
+    recherches_aff = [n for n in notes if not filtre_rech or filtre_rech.lower() in n["categorie"].lower() or filtre_rech.lower() in n["contenu"].lower()]
+    if not recherches_aff:
+        st.caption("Aucune recherche sauvegardée.")
+    else:
+        for idx_r, r_item in enumerate(recherches_aff[:6]):
+            titre_r = r_item["categorie"].split("] ", 1)[-1][:30]
+            if st.button(f"🔎 {titre_r}", key=f"rec_{idx_r}", use_container_width=True):
+                st.session_state.recherche_active = r_item
+                st.session_state.mode_vue = "🔍 Recherche"
+                st.rerun()
 
     st.divider()
-    st.markdown("**⚙️ Personnaliser**")
-    st.session_state.pays = st.selectbox("Pays cible", list(ACCENTS.keys()), index=list(ACCENTS.keys()).index(st.session_state.pays))
-    st.session_state.poste = st.text_input("Poste / secteur", value=st.session_state.poste)
-    st.session_state.canal = st.selectbox("Canal", ["Oral / Réunion", "Slack / Teams", "Email professionnel"], index=["Oral / Réunion", "Slack / Teams", "Email professionnel"].index(st.session_state.canal))
+    st.markdown("**🧭 Espaces**")
+    for espace in ["💬 Chat", "📁 Projets", "🧩 Plugins", "📡 Remote", f"📚 Bibliothèque ({len(notes)})"]:
+        if st.button(espace, use_container_width=True):
+            st.session_state.recherche_active = None
+            st.session_state.mode_vue = espace.split(" (")[0]
+            st.rerun()
 
-    clair = st.toggle("☀️ Mode Clair" if st.session_state.theme == "light" else "🌙 Mode Sombre", value=(st.session_state.theme == "light"))
-    if ("light" if clair else "dark") != st.session_state.theme:
-        st.session_state.theme = "light" if clair else "dark"
+    if st.button("⚙️ Settings", use_container_width=True):
+        st.session_state.recherche_active = None
+        st.session_state.mode_vue = "⚙️ Settings"
         st.rerun()
-
-    if notes:
-        st.divider()
-        st.markdown("**🕒 Récents**")
-        notes_filtrees = [n for n in notes if not recherche_side or recherche_side.lower() in n["categorie"].lower() or recherche_side.lower() in n["contenu"].lower()]
-        for n in notes_filtrees[:5]:
-            st.caption(f"• {n['categorie'][:34]}")
 
 pays, poste, canal = st.session_state.pays, st.session_state.poste, st.session_state.canal
 
 top_l, top_temp, top_acc = st.columns([4.4, 1.8, 0.8])
 with top_l:
-    st.caption(f"🌍 **{pays}** • {poste}")
+    st.caption(f"🌍 **{pays}** • {poste} • *{st.session_state.projet_actif}*")
 with top_temp:
-    st.session_state.temp_chat = st.toggle("⏳ Temporaire", value=st.session_state.temp_chat, help="Rien n'est enregistré dans le Carnet")
+    st.session_state.temp_chat = st.toggle("⏳ Temporaire", value=st.session_state.temp_chat, help="Aucun enregistrement dans les recherches")
 with top_acc:
     with st.popover("⋮", use_container_width=True):
+        if st.button("⚙️ Paramètres complets", use_container_width=True):
+            st.session_state.mode_vue = "⚙️ Settings"
+            st.rerun()
+        st.divider()
         if st.session_state.user:
             st.caption(f"**{st.session_state.user.email}**")
             if st.button("🚪 Déconnexion", use_container_width=True):
@@ -166,54 +188,57 @@ with top_acc:
                 st.session_state.user = None
                 st.rerun()
         else:
-            st.caption("Sauvegarde ton carnet à vie")
-            t_in, t_up = st.tabs(["Connexion", "Inscription"])
-            with t_in:
-                with st.form("login"):
-                    em = st.text_input("Email")
-                    pw = st.text_input("Mot de passe", type="password")
-                    if st.form_submit_button("Se connecter", type="primary", use_container_width=True):
-                        try:
-                            r = supabase.auth.sign_in_with_password({"email": em.strip(), "password": pw})
-                            if r.user:
-                                st.session_state.user = r.user
-                                sync_carnet(r.user.id)
-                                st.rerun()
-                        except Exception:
-                            st.error("Identifiants incorrects.")
-            with t_up:
-                with st.form("signup"):
-                    em2 = st.text_input("Email")
-                    pw2 = st.text_input("Mot de passe (6 car.)", type="password")
-                    if st.form_submit_button("Créer", type="primary", use_container_width=True):
-                        try:
-                            r = supabase.auth.sign_up({"email": em2.strip(), "password": pw2})
-                            if r.user:
-                                st.session_state.user = r.user
-                                sync_carnet(r.user.id)
-                                st.rerun()
-                        except Exception as e:
-                            st.error(f"Erreur : {e}")
+            st.caption("Connexion pour carnet cloud")
+            if st.button("🔑 Se connecter / Compte", type="primary", use_container_width=True):
+                st.session_state.mode_vue = "⚙️ Settings"
+                st.rerun()
 
 vue = st.session_state.mode_vue
 
-if vue == "💬 Chat IA":
+# --- VUE RECHERCHE CLIQUÉE ---
+if vue == "🔍 Recherche" and st.session_state.recherche_active:
+    rec = st.session_state.recherche_active
+    st.subheader(f"🔎 {rec['categorie']}")
+    with st.container(border=True):
+        st.markdown(rec["contenu"])
+    c_act1, c_act2, c_act3 = st.columns(3)
+    if c_act1.button("💬 Continuer dans le chat", type="primary", use_container_width=True):
+        st.session_state.chat_ia = [
+            {"role": "user", "content": f"Reprise de la recherche : {rec['categorie']}"},
+            {"role": "assistant", "content": rec["contenu"]},
+        ]
+        st.session_state.mode_vue = "💬 Chat"
+        st.rerun()
+    if c_act2.button("🔊 Écouter", use_container_width=True):
+        ph = extraire_phrases(rec["contenu"])
+        aud = generer_audio(ph[0] if ph else rec["contenu"][:180], pays)
+        if aud:
+            st.audio(aud, format="audio/mp3")
+    if c_act3.button("🗑️ Supprimer", use_container_width=True):
+        supprimer_note(rec)
+        st.session_state.recherche_active = None
+        st.session_state.mode_vue = "💬 Chat"
+        notifier("Recherche supprimée")
+        st.rerun()
+
+# --- VUE PRINCIPALE : CHAT ---
+elif vue == "💬 Chat":
     if not st.session_state.chat_ia:
         st.markdown("<div style='height:4vh'></div>", unsafe_allow_html=True)
         st.markdown("<h1 style='text-align:center; font-size:3rem; font-weight:800; letter-spacing:-0.03em; margin-bottom:0.2rem;'>🌍 WorkAbroad AI</h1>", unsafe_allow_html=True)
-        st.markdown("<p style='text-align:center; opacity:0.7; font-size:1.05rem; margin-bottom:1.5rem;'>Comment puis-je t'aider au travail aujourd'hui ?</p>", unsafe_allow_html=True)
+        st.markdown("<p style='text-align:center; opacity:0.7; font-size:1.05rem; margin-bottom:1.5rem;'>Pose ta question, colle un mail ou lance un espace</p>", unsafe_allow_html=True)
 
         p1, p2, p3, p4 = st.columns(4)
-        if p1.button("🎯 Kit Terrain", use_container_width=True):
-            st.session_state.mode_vue = "🎯 Kit Terrain"
+        if p1.button("📁 Projets", use_container_width=True):
+            st.session_state.mode_vue = "📁 Projets"
             st.rerun()
-        if p2.button("🎙️ Simulateur", use_container_width=True):
-            st.session_state.mode_vue = "🎙️ Simulateur Vocal"
+        if p2.button("🧩 Plugins", use_container_width=True):
+            st.session_state.mode_vue = "🧩 Plugins"
             st.rerun()
-        if p3.button("🧠 Traducteur", use_container_width=True):
-            st.session_state.mode_vue = "🧠 Traducteur"
+        if p3.button("📡 Remote", use_container_width=True):
+            st.session_state.mode_vue = "📡 Remote"
             st.rerun()
-        if p4.button("📚 Carnet", use_container_width=True):
+        if p4.button("📚 Bibliothèque", use_container_width=True):
             st.session_state.mode_vue = "📚 Bibliothèque"
             st.rerun()
 
@@ -221,15 +246,16 @@ if vue == "💬 Chat IA":
         with st.chat_message(m["role"]):
             st.markdown(m["content"])
             if m["role"] == "assistant":
-                c_aud, c_sav = st.columns([1.3, 1.5])
-                if c_aud.button("🔊 Écouter", key=f"aud_ia_{idx}"):
+                c_aud, c_sav = st.columns([1.3, 1.7])
+                if c_aud.button("🔊 Écouter", key=f"aud_c_{idx}"):
                     ph = extraire_phrases(m["content"])
                     a = generer_audio(ph[0] if ph else m["content"][:180], pays)
                     if a:
                         st.audio(a, format="audio/mp3")
-                if not st.session_state.temp_chat and c_sav.button("📌 Sauver", key=f"sav_ia_{idx}"):
-                    sauver_carnet(f"💬 Chat IA ({pays})", m["content"])
-                    st.toast("Enregistré dans la Bibliothèque !")
+                if not st.session_state.temp_chat and c_sav.button("📌 Sauver recherche", key=f"sav_c_{idx}"):
+                    titre_q = st.session_state.chat_ia[idx - 1]["content"][:32] if idx > 0 else "Réponse IA"
+                    sauver_carnet(f"💬 {titre_q}", m["content"])
+                    notifier("Ajouté aux Recherches récentes !")
                     st.rerun()
 
     mic_ia = st.audio_input("🔵 Parler à WorkAbroad AI (Vocal) :")
@@ -252,139 +278,168 @@ if vue == "💬 Chat IA":
             rep, err = demander_gemini([f"Historique :\n{hist}\nDemande :"] + entree_api, sys_prompt)
             if rep:
                 st.session_state.chat_ia.append({"role": "assistant", "content": rep})
+                if st.session_state.auto_save_chat and not st.session_state.temp_chat:
+                    sauver_carnet(f"💬 {entree_txt[:32]}", rep)
                 st.rerun()
             else:
                 st.session_state.chat_ia.pop()
                 st.error(f"Erreur API Gemini : {err}")
-elif vue == "🎯 Kit Terrain":
-    st.subheader("🎯 Kit Mots-Clés Terrain")
-    b1, b2, b3 = st.columns(3)
-    if b1.button("📊 Point manager", use_container_width=True):
-        st.session_state.sit = "Faire un point hebdomadaire avec mon manager et signaler un léger retard."
-    if b2.button("🤝 Réunion client", use_container_width=True):
-        st.session_state.sit = "Me présenter lors d'un premier appel client et cerner leurs besoins."
-    if b3.button("💰 Négocier délai", use_container_width=True):
-        st.session_state.sit = "Expliquer poliment que la deadline est trop courte et proposer un nouveau planning."
-    sit = st.text_area("Décris ta situation :", value=st.session_state.get("sit", ""), height=85)
-    if st.button("Générer mon kit terrain", type="primary", use_container_width=True) and poste and sit:
-        with st.spinner("Analyse des codes locaux..."):
-            res, err = demander_gemini(f"Coach anglais pro. Pays:{pays}, Poste:{poste}, Canal:{canal}, Situation:{sit}. Donne: 1. 5 expressions idiomatiques terrain avec traduction, usage et exemple anglais entre guillemets doubles \"...\". 2. L'erreur culturelle n°1 à éviter.")
-            if res:
-                st.session_state.kit = res
-                sauver_carnet(f"🎯 Kit ({pays} - {sit[:35]}...)", res)
-                st.rerun()
-            else:
-                st.error(f"Erreur API : {err}")
-    if "kit" in st.session_state:
-        st.markdown(st.session_state.kit)
-        for p in extraire_phrases(st.session_state.kit):
-            st.caption(f"🗣️ *« {p} »*")
-            aud = generer_audio(p, pays)
-            if aud:
-                st.audio(aud, format="audio/mp3")
+elif vue == "📁 Projets":
+    st.subheader("📁 Projets & Dossiers")
+    noms_proj = [p["nom"] for p in st.session_state.projets]
+    sel_p = st.selectbox("Dossier actif :", noms_proj, index=noms_proj.index(st.session_state.projet_actif) if st.session_state.projet_actif in noms_proj else 0)
+    st.session_state.projet_actif = sel_p
+    for p in st.session_state.projets:
+        if p["nom"] == sel_p:
+            with st.container(border=True):
+                st.markdown(f"**{p['nom']}**")
+                p["note"] = st.text_area("Contexte / objectifs du projet :", value=p["note"], height=90)
+    with st.form("nouveau_projet", clear_on_submit=True):
+        np_nom = st.text_input("Nouveau projet (ex: Entretien Londres, Sprint Produit...)")
+        if st.form_submit_button("➕ Créer le projet", type="primary") and np_nom.strip():
+            st.session_state.projets.append({"nom": np_nom.strip(), "note": ""})
+            st.session_state.projet_actif = np_nom.strip()
+            notifier(f"Projet '{np_nom.strip()}' créé")
+            st.rerun()
 
-elif vue == "🎙️ Simulateur Vocal":
-    st.subheader("🎙️ Simulateur de Réunion & Entretien")
-    inter = st.selectbox("Interlocuteur :", ["Un manager direct et pressé", "Un recruteur en entretien", "Un client exigeant", "Un collègue en réunion d'équipe"])
-    s1, s2, s3 = st.columns(3)
-    start = s1.button("🎬 Démarrer", use_container_width=True)
-    bilan = s2.button("🏁 Bilan", use_container_width=True)
-    if s3.button("🔄 Reset", use_container_width=True):
-        st.session_state.messages = []
-        st.session_state.pop("bilan_txt", None)
-        st.session_state.pop("last_aud", None)
-        st.rerun()
-    if start:
-        with st.spinner("Démarrage..."):
-            ouv, err = demander_gemini(f"Joue {inter} ({poste}, {pays}, {canal}). Lance la discussion en anglais (2-3 phrases naturelles) avec une question concrète. 100% anglais.")
+elif vue == "🧩 Plugins":
+    st.subheader("🧩 Plugins & Modules")
+    ong_p1, ong_p2, ong_p3 = st.tabs(["🎯 Kit Terrain", "🧠 Traducteur", "🎙️ Simulateur"])
+    with ong_p1:
+        sit = st.text_area("Situation terrain :", placeholder="Ex: Point hebdo avec retard, négociation délai...", height=80)
+        if st.button("Générer Kit Terrain", type="primary", use_container_width=True) and sit:
+            with st.spinner("Analyse..."):
+                res, err = demander_gemini(f"Coach anglais pro. Pays:{pays}, Poste:{poste}, Canal:{canal}, Situation:{sit}. Donne 5 expressions idiomatiques avec traduction, usage et exemple anglais entre guillemets doubles \"...\", plus l'erreur culturelle n°1.")
+                if res:
+                    st.session_state.kit_out = res
+                    sauver_carnet(f"🎯 {sit[:30]}", res)
+                    notifier("Sauvegardé dans les Recherches récentes")
+                    st.rerun()
+        if "kit_out" in st.session_state:
+            st.markdown(st.session_state.kit_out)
+    with ong_p2:
+        intent = st.text_area("Idée à formuler en français :", height=80)
+        if st.button("Traduire (3 nuances)", type="primary", use_container_width=True) and intent:
+            with st.spinner("Calibration..."):
+                rt, err = demander_gemini(f"Communication pro ({pays}, {poste}, {canal}). Idée: \"{intent}\". Donne 3 versions anglaises entre guillemets doubles \"...\" : 1. Diplomate 2. Directe 3. Ultra-Native + sous-texte culturel.")
+                if rt:
+                    st.session_state.trad_out = rt
+                    sauver_carnet(f"🧠 {intent[:30]}", rt)
+                    notifier("Sauvegardé dans les Recherches récentes")
+                    st.rerun()
+        if "trad_out" in st.session_state:
+            st.markdown(st.session_state.trad_out)
+    with ong_p3:
+        inter = st.selectbox("Interlocuteur :", ["Manager pressé", "Recruteur", "Client exigeant", "Collègue"])
+        if st.button("🎬 Lancer la simulation", type="primary", use_container_width=True):
+            ouv, _ = demander_gemini(f"Joue {inter} ({poste}, {pays}, {canal}). Lance en anglais (2 phrases) avec une question concrète.")
             if ouv:
                 st.session_state.messages = [{"role": "assistant", "content": ouv}]
-                st.session_state.pop("bilan_txt", None)
                 st.rerun()
-            else:
-                st.error(f"Erreur API : {err}")
-    with st.container(height=340):
-        if not st.session_state.messages:
-            st.info("Clique sur **🎬 Démarrer** ou écris/parle ci-dessous.")
         for m in st.session_state.messages:
             with st.chat_message(m["role"]):
                 st.markdown(m["content"])
-    if st.session_state.messages and st.session_state.messages[-1]["role"] == "assistant":
-        if st.button(f"🔊 Écouter la réplique ({pays})"):
-            aud = generer_audio(st.session_state.messages[-1]["content"].split("---")[0], pays)
-            if aud:
-                st.audio(aud, format="audio/mp3")
-    if bilan and len(st.session_state.messages) >= 2:
-        with st.spinner("Rédaction du bilan..."):
-            hist = "\n".join([f"{m['role']}: {m['content']}" for m in st.session_state.messages])
-            rb, err = demander_gemini(f"Analyse cette simulation ({pays}, {poste}, {inter}):\n{hist}\nDonne en français: 1. Note /20. 2. 2 points forts. 3. 2 réflexes à corriger. 4. 3 expressions natives.")
-            if rb:
-                st.session_state.bilan_txt = rb
-                sauver_carnet(f"🏁 Bilan ({inter} - {pays})", rb)
+        rep_sim = st.chat_input("Ta réponse en anglais dans le simulateur...")
+        if rep_sim and st.session_state.messages:
+            st.session_state.messages.append({"role": "user", "content": rep_sim})
+            r_s, _ = demander_gemini(f"Joue {inter} ({pays}, {poste}). Historique: {st.session_state.messages[-4:]}. Réponds en anglais puis ajoute '---' et **💡 Feedback :** en français.")
+            if r_s:
+                st.session_state.messages.append({"role": "assistant", "content": r_s})
                 st.rerun()
-    if "bilan_txt" in st.session_state:
-        with st.container(border=True):
-            st.markdown(st.session_state.bilan_txt)
-    mic = st.audio_input("🔵 Répondre à l'oral :")
-    txt = st.chat_input("Ou écris ta réponse en anglais...")
-    msg_u, api_u = None, None
-    if mic is not None and mic.getvalue() != st.session_state.get("last_aud"):
-        st.session_state.last_aud = mic.getvalue()
-        msg_u, api_u = "🎙️ *(Message vocal)*", [types.Part.from_bytes(data=mic.getvalue(), mime_type="audio/wav")]
-    elif txt:
-        msg_u, api_u = txt, [txt]
-    if msg_u and api_u:
-        st.session_state.messages.append({"role": "user", "content": msg_u})
-        hist = "\n".join([f"{m['role']}: {m['content']}" for m in st.session_state.messages])
-        sys_c = f"Joue {inter} ({poste}, {pays}, {canal}). Réponds en anglais naturel. Puis ajoute '---' et en français: **💡 Feedback Coach :** ce que tu as compris + reformulation native + note /10."
-        with st.spinner("Réponse en cours..."):
-            rep, err = demander_gemini([f"Historique:\n{hist}\nRéponse:"] + api_u, sys_c)
-            if rep:
-                st.session_state.messages.append({"role": "assistant", "content": rep})
-                if "---" in rep:
-                    sauver_carnet(f"💡 Coach ({pays})", rep.split("---", 1)[1].strip())
-                st.rerun()
-            else:
-                st.session_state.messages.pop()
-                st.error(f"Erreur API : {err}")
 
-elif vue == "🧠 Traducteur":
-    st.subheader("🧠 Traducteur d'Intention")
-    intent = st.text_area("Écris en français ce que tu veux faire passer :", height=85)
-    if st.button("Traduire en anglais natif", type="primary", use_container_width=True) and intent:
-        with st.spinner("Calibration culturelle..."):
-            rt, err = demander_gemini(f"Communication pro ({pays}, {poste}, {canal}). Idée: \"{intent}\". Donne 3 versions anglaises entre guillemets doubles \"...\" : 1. Diplomate 2. Directe 3. Ultra-Native + sous-texte culturel en français.")
-            if rt:
-                st.session_state.trad = rt
-                sauver_carnet(f"🧠 Traduction ({intent[:35]}...)", rt)
+elif vue == "📡 Remote":
+    st.subheader("📡 Mode Remote (Réponse Express Terrain)")
+    st.caption("Pour répondre vite en réunion, en déplacement ou sur Slack/Teams.")
+    msg_recu = st.text_area("Message reçu ou situation rapide :", placeholder="Ex: On me demande 'Can we circle back on this EOD?'", height=85)
+    if st.button("⚡ Réponse express", type="primary", use_container_width=True) and msg_recu:
+        with st.spinner("Réponse rapide..."):
+            rr, err = demander_gemini(f"Mode Remote express ({pays}, {poste}, {canal}). Entrée : \"{msg_recu}\". Donne : 1. Ce que ça veut dire en 1 ligne. 2. Une réponse prête à envoyer entre guillemets doubles \"...\". 3. Action immédiate.")
+            if rr:
+                st.session_state.remote_out = rr
+                sauver_carnet(f"📡 {msg_recu[:30]}", rr)
+                notifier("Sauvegardé dans les Recherches récentes")
                 st.rerun()
-            else:
-                st.error(f"Erreur API : {err}")
-    if "trad" in st.session_state:
-        st.markdown(st.session_state.trad)
-        for i, p in enumerate(extraire_phrases(st.session_state.trad)):
-            st.caption(f"**Option {i+1} :** *« {p} »*")
-            aud = generer_audio(p, pays)
-            if aud:
-                st.audio(aud, format="audio/mp3")
+    if "remote_out" in st.session_state:
+        with st.container(border=True):
+            st.markdown(st.session_state.remote_out)
 
 elif vue == "📚 Bibliothèque":
-    st.subheader("📚 Bibliothèque & Carnet de Terrain")
+    st.subheader("📚 Bibliothèque")
     if not notes:
-        st.info("Ta bibliothèque est vide. Pose une question dans le Chat IA ou lance un outil !")
+        st.info("Aucune recherche enregistrée pour le moment.")
     else:
-        export = "# WorkAbroad AI - Fiche Mémo\n\n" + "\n\n---\n\n".join([f"### {e['categorie']}\n{e['contenu']}" for e in notes])
-        d1, d2 = st.columns([2, 1])
-        d1.download_button("⬇️ Télécharger (.txt)", export.encode("utf-8"), "workabroad_memo.txt", "text/plain", type="primary", use_container_width=True)
-        if d2.button("🗑️ Vider", use_container_width=True):
-            if st.session_state.user:
-                supabase.table("carnet").delete().eq("user_id", st.session_state.user.id).execute()
-            else:
-                st.session_state.carnet_local = []
-            st.rerun()
-        with st.expander("📋 Copier toute la fiche en 1 clic"):
-            st.code(export, language="markdown")
-        for e in notes:
+        export = "# WorkAbroad AI - Bibliothèque\n\n" + "\n\n---\n\n".join([f"### {e['categorie']}\n{e['contenu']}" for e in notes])
+        st.download_button("⬇️ Exporter (.txt)", export.encode("utf-8"), "workabroad_bibliotheque.txt", "text/plain", type="primary", use_container_width=True)
+        for i_n, e in enumerate(notes):
             with st.container(border=True):
                 st.markdown(f"### {e['categorie']}")
                 st.markdown(e["contenu"])
+                if st.button("🗑️ Supprimer", key=f"del_bib_{i_n}"):
+                    supprimer_note(e)
+                    st.rerun()
+
+elif vue == "⚙️ Settings":
+    st.subheader("⚙️ Settings")
+    s_acc, s_gen, s_not, s_voi = st.tabs(["Account", "General", "Notifications", "Voice"])
+
+    with s_acc:
+        if st.session_state.user:
+            st.success(f"Connecté : **{st.session_state.user.email}**")
+            if st.button("🚪 Se déconnecter", use_container_width=True):
+                try:
+                    supabase.auth.sign_out()
+                except Exception:
+                    pass
+                st.session_state.user = None
+                st.rerun()
+        else:
+            t_in, t_up = st.tabs(["Connexion", "Inscription"])
+            with t_in:
+                with st.form("s_login"):
+                    em = st.text_input("Email")
+                    pw = st.text_input("Mot de passe", type="password")
+                    if st.form_submit_button("Se connecter", type="primary", use_container_width=True):
+                        try:
+                            r = supabase.auth.sign_in_with_password({"email": em.strip(), "password": pw})
+                            if r.user:
+                                st.session_state.user = r.user
+                                sync_carnet(r.user.id)
+                                st.rerun()
+                        except Exception:
+                            st.error("Identifiants incorrects.")
+            with t_up:
+                with st.form("s_signup"):
+                    em2 = st.text_input("Email")
+                    pw2 = st.text_input("Mot de passe (6 car.)", type="password")
+                    if st.form_submit_button("Créer le compte", type="primary", use_container_width=True):
+                        try:
+                            r = supabase.auth.sign_up({"email": em2.strip(), "password": pw2})
+                            if r.user:
+                                st.session_state.user = r.user
+                                sync_carnet(r.user.id)
+                                st.rerun()
+                        except Exception as e:
+                            st.error(f"Erreur : {e}")
+
+    with s_gen:
+        clair = st.toggle("☀️ Mode Clair (désactivé = Mode Sombre)", value=(st.session_state.theme == "light"))
+        if ("light" if clair else "dark") != st.session_state.theme:
+            st.session_state.theme = "light" if clair else "dark"
+            st.rerun()
+        st.session_state.pays = st.selectbox("Pays cible", list(ACCENTS.keys()), index=list(ACCENTS.keys()).index(st.session_state.pays))
+        st.session_state.poste = st.text_input("Poste / secteur", value=st.session_state.poste)
+        st.session_state.canal = st.selectbox("Canal", ["Oral / Réunion", "Slack / Teams", "Email professionnel"], index=["Oral / Réunion", "Slack / Teams", "Email professionnel"].index(st.session_state.canal))
+        st.session_state.auto_save_chat = st.toggle("Sauvegarder automatiquement chaque réponse du chat", value=st.session_state.auto_save_chat)
+
+    with s_not:
+        st.session_state.notif_toast = st.toggle("Afficher les confirmations rapides (toast)", value=st.session_state.notif_toast)
+        st.caption("Les alertes d'erreur API restent toujours visibles en cas de souci.")
+
+    with s_voi:
+        st.session_state.pays = st.selectbox("Accent vocal anglais", list(ACCENTS.keys()), index=list(ACCENTS.keys()).index(st.session_state.pays), key="voice_pays")
+        st.session_state.vitesse_note = st.select_slider("Style de restitution vocal", options=["Concise", "Standard", "Détaillé"], value=st.session_state.vitesse_note)
+        test_txt = st.text_input("Tester la voix :", value="Let's sync on the action items before EOD.")
+        if st.button("🔊 Lire l'extrait", type="primary"):
+            aud = generer_audio(test_txt, st.session_state.pays)
+            if aud:
+                st.audio(aud, format="audio/mp3")
