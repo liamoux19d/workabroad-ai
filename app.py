@@ -28,6 +28,9 @@ if st.session_state.theme == "light":
     button[kind="secondary"] {background-color: #FFFFFF !important; color: #1E293B !important; border: 1px solid #E2E8F0 !important; border-radius: 20px !important;}
     button[kind="primary"] {background-color: #2563EB !important; border: none !important; border-radius: 20px !important;}
     button[kind="primary"] p, button[kind="primary"] span {color: #FFFFFF !important;}
+    [data-baseweb="checkbox"] input:checked + div {background-color: #2563EB !important;}
+    [data-testid="stChatMessageAvatarUser"] {background-color: #E2E8F0 !important; color: #0F172A !important;}
+    [data-testid="stChatMessageAvatarAssistant"] {background-color: #2563EB !important; color: #FFFFFF !important;}
     </style>""", unsafe_allow_html=True)
 else:
     st.markdown("""<style>
@@ -39,6 +42,9 @@ else:
     button[kind="secondary"] {background-color: #161B22 !important; color: #E2E8F0 !important; border: 1px solid #30363D !important; border-radius: 20px !important;}
     button[kind="primary"] {background-color: #2563EB !important; border: none !important; border-radius: 20px !important;}
     button[kind="primary"] p, button[kind="primary"] span {color: #FFFFFF !important;}
+    [data-baseweb="checkbox"] input:checked + div {background-color: #2563EB !important;}
+    [data-testid="stChatMessageAvatarUser"] {background-color: #1E293B !important; color: #F8FAFC !important;}
+    [data-testid="stChatMessageAvatarAssistant"] {background-color: #2563EB !important; color: #FFFFFF !important;}
     </style>""", unsafe_allow_html=True)
 
 client = genai.Client(api_key=st.secrets["GEMINI_API_KEY"])
@@ -109,7 +115,6 @@ def lire_carnet():
     return st.session_state.carnet_local
 notes = lire_carnet()
 
-# --- BARRE LATÉRALE FAÇON CHATGPT ---
 with st.sidebar:
     if st.button("✏️ Nouveau chat", type="primary", use_container_width=True):
         st.session_state.chat_ia = []
@@ -144,7 +149,6 @@ with st.sidebar:
 
 pays, poste, canal = st.session_state.pays, st.session_state.poste, st.session_state.canal
 
-# --- BARRE SUPÉRIEURE (TEMPORARY CHAT + COMPTE) ---
 top_l, top_temp, top_acc = st.columns([4.4, 1.8, 0.8])
 with top_l:
     st.caption(f"🌍 **{pays}** • {poste}")
@@ -193,9 +197,6 @@ with top_acc:
 
 vue = st.session_state.mode_vue
 
-# ==========================================
-# VUE PRINCIPALE : CHAT IA FAÇON CHATGPT
-# ==========================================
 if vue == "💬 Chat IA":
     if not st.session_state.chat_ia:
         st.markdown("<div style='height:4vh'></div>", unsafe_allow_html=True)
@@ -387,4 +388,4 @@ elif vue == "📚 Bibliothèque":
             with st.container(border=True):
                 st.markdown(f"### {e['categorie']}")
                 st.markdown(e["contenu"])
-        
+    
