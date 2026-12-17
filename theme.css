@@ -1,1 +1,131 @@
+/* Reset & Layout global */
+#MainMenu, [data-testid="stToolbarActions"], footer {
+    visibility: hidden;
+}
 
+.main .block-container {
+    padding-top: 1.5rem !important;
+    padding-bottom: 92px !important;
+    max-width: 760px !important;
+}
+
+/* Mode Sombre (par défaut) */
+.stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+    background-color: var(--bg-main) !important;
+    color: var(--text-main) !important;
+    background-image:
+        radial-gradient(circle at 85% 0%, var(--glow-1), transparent 45%),
+        radial-gradient(circle at 15% 15%, var(--glow-2), transparent 40%) !important;
+}
+
+[data-testid="stSidebar"] {
+    background-color: var(--bg-card) !important;
+    border-right: 1px solid var(--border-col) !important;
+}
+
+.stApp p, .stApp span, .stApp label, .stApp h1, .stApp h2, .stApp h3 {
+    color: var(--text-main) !important;
+}
+
+[data-testid="stVerticalBlockBorderWrapper"] {
+    background-color: var(--bg-card) !important;
+    border: 1px solid var(--border-col) !important;
+    border-radius: 14px !important;
+}
+
+input, textarea, select, [data-baseweb="select"] > div {
+    background-color: var(--bg-card) !important;
+    color: var(--text-main) !important;
+    border-color: var(--border-col) !important;
+    border-radius: 10px !important;
+}
+
+button[kind="primary"] {
+    background-color: var(--btn-primary-bg) !important;
+    border: none !important;
+    border-radius: 12px !important;
+}
+button[kind="primary"] p, button[kind="primary"] span {
+    color: var(--btn-primary-fg) !important;
+}
+button[kind="secondary"] {
+    background-color: var(--bg-card) !important;
+    color: var(--text-main) !important;
+    border: 1px solid var(--border-col) !important;
+    border-radius: 12px !important;
+}
+
+/* Pastille & Slides horizontaux */
+.wa-pill {
+    display: inline-block;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 0.75rem;
+    font-weight: 600;
+    border: 1px solid var(--border-col);
+    background: var(--bg-card);
+    margin-bottom: 6px;
+}
+
+.slides-track {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    padding: 4px 0 12px 0;
+}
+
+.slide-card {
+    min-width: 260px;
+    max-width: 270px;
+    scroll-snap-align: start;
+    border: 1px solid var(--border-col);
+    border-radius: 14px;
+    padding: 14px;
+    background: var(--bg-card);
+    transition: transform 0.2s ease;
+}
+.slide-card:hover {
+    transform: translateY(-2px);
+}
+
+/* Cartes d'abonnements COMPACTES */
+.plan-compact {
+    border-radius: 12px;
+    padding: 10px 12px;
+    margin-bottom: 6px;
+    background: var(--bg-card);
+    border: 1.5px solid var(--border-col);
+    line-height: 1.35;
+}
+.plan-compact h4 {
+    margin: 0 0 2px 0 !important;
+    font-size: 0.95rem !important;
+}
+.plan-compact .price {
+    font-size: 0.88rem;
+    font-weight: 700;
+    margin-bottom: 4px;
+}
+.plan-compact .desc {
+    font-size: 0.78rem;
+    opacity: 0.8;
+}
+.plan-starter { border-color: #64748B !important; }
+.plan-pro { border-color: #14B8A6 !important; }
+.plan-team { border-color: #D97706 !important; }
+
+/* Barre de navigation fixée en bas (Mobile & PC) */
+div[data-testid="stMainBlockContainer"] div[data-testid="stHorizontalBlock"]:last-child {
+    position: fixed !important;
+    bottom: 0 !important;
+    left: 0 !important;
+    right: 0 !important;
+    width: 100% !important;
+    z-index: 9999 !important;
+    padding: 8px 14px !important;
+    backdrop-filter: blur(14px) !important;
+    background: var(--dock-bg) !important;
+    border-top: 1px solid var(--border-col) !important;
+    box-shadow: 0 -4px 18px rgba(0, 0, 0, 0.22) !important;
+}
