@@ -18,7 +18,7 @@
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
     body {
-      background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 92px;
+      background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 94px;
       background-image: radial-gradient(circle at 85% 0%, rgba(20, 184, 166, 0.08), transparent 45%),
                         radial-gradient(circle at 15% 15%, rgba(217, 119, 6, 0.06), transparent 40%);
       transition: background 0.25s ease, color 0.25s ease;
@@ -27,7 +27,7 @@
     .topbar { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; }
     .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.15rem; }
     .pill { font-size: 0.72rem; font-weight: 600; padding: 4px 10px; border-radius: 999px; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
-    .controls { display: flex; gap: 8px; align-items: center; }
+    .controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
     select, input { background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: 12px; padding: 9px 12px; font-size: 0.9rem; outline: none; }
     input { width: 100%; }
     button { cursor: pointer; border-radius: 12px; border: 1px solid var(--border); background: var(--surface); color: var(--text); padding: 9px 14px; font-size: 0.88rem; font-weight: 600; transition: transform 0.15s ease; }
@@ -35,12 +35,12 @@
     button.primary { background: var(--btn-bg); color: var(--btn-fg); border: none; }
     .section-title { font-size: 1.35rem; font-weight: 800; margin-bottom: 4px; }
     .section-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
-    .slides-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .slides-header { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 10px; }
     .slides-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding-bottom: 10px; scrollbar-width: none; }
     .slides-track::-webkit-scrollbar { display: none; }
-    .slide { min-width: 280px; max-width: 280px; scroll-snap-align: start; flex-shrink: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
-    .slide-en { font-size: 1rem; font-weight: 700; line-height: 1.4; }
-    .slide-fr { font-size: 0.85rem; color: var(--muted); line-height: 1.35; }
+    .slide { min-width: 270px; max-width: 270px; scroll-snap-align: start; flex-shrink: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 15px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
+    .slide-en { font-size: 0.98rem; font-weight: 700; line-height: 1.4; }
+    .slide-fr { font-size: 0.84rem; color: var(--muted); line-height: 1.35; }
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 15px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
     .card-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .phrase-en { font-size: 1.02rem; font-weight: 700; line-height: 1.45; }
@@ -53,11 +53,11 @@
     .plan-box.team { border-color: var(--accent-team); }
     .plan-price { font-size: 1.05rem; font-weight: 800; }
     .plan-desc { font-size: 0.78rem; color: var(--muted); }
-    .bottom-dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 999; background: var(--surface); border-top: 1px solid var(--border); backdrop-filter: blur(14px); padding: 8px 12px; }
-    .dock-inner { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
-    .dock-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 7px 4px; border-radius: 12px; font-size: 0.72rem; background: transparent; border: 1px solid transparent; }
+    .bottom-dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 999; background: var(--surface); border-top: 1px solid var(--border); backdrop-filter: blur(14px); padding: 8px 10px; }
+    .dock-inner { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
+    .dock-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 7px 2px; border-radius: 12px; font-size: 0.68rem; background: transparent; border: 1px solid transparent; }
     .dock-btn.active { background: var(--surface-2); border-color: var(--border); font-weight: 700; }
-    .dock-btn span.ico { font-size: 1.05rem; }
+    .dock-btn span.ico { font-size: 1rem; }
     .toast { position: fixed; top: 16px; right: 16px; z-index: 1000; background: var(--btn-bg); color: var(--btn-fg); padding: 10px 14px; border-radius: 12px; font-size: 0.85rem; font-weight: 700; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
     .tabs-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
     .tabs-bar button.active-tab { background: var(--btn-bg); color: var(--btn-fg); border: none; }
@@ -70,7 +70,6 @@
     <div class="topbar">
       <div class="brand">
         <span>🌍 WorkAbroad</span>
-        <span class="pill">BÊTA • 0 € IA</span>
         <span class="pill" id="planBadge">Starter</span>
       </div>
       <div class="controls">
@@ -92,6 +91,7 @@
       <button class="dock-btn active" id="nav-home" onclick="go('home')"><span class="ico">🏠</span><span>Accueil</span></button>
       <button class="dock-btn" id="nav-phrases" onclick="go('phrases')"><span class="ico">📚</span><span>Phrases</span></button>
       <button class="dock-btn" id="nav-decoder" onclick="go('decoder')"><span class="ico">🔎</span><span>Décodeur</span></button>
+      <button class="dock-btn" id="nav-favs" onclick="go('favs')"><span class="ico">⭐</span><span>Favoris</span></button>
       <button class="dock-btn" id="nav-plans" onclick="go('plans')"><span class="ico">💎</span><span>Plans</span></button>
       <button class="dock-btn" id="nav-settings" onclick="go('settings')"><span class="ico">⚙️</span><span>Compte</span></button>
     </div>
@@ -101,6 +101,25 @@
     const SUPABASE_ANON_KEY = "TON_SUPABASE_ANON_KEY";
     let sb = null;
     try { if (SUPABASE_URL.startsWith("http") && SUPABASE_ANON_KEY.length > 20) sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch (e) {}
+
+    const TEMPLATES = {
+      "Annoncer un retard": {
+        "Direct": { en: "Heads up, this is running slightly behind schedule. I'll share an updated ETA by EOD.", fr: "Petit point : ça prend un léger retard. Je t'envoie la nouvelle heure estimée avant la fin de journée.", code: "Donne toujours une nouvelle échéance claire au lieu de juste t'excuser." },
+        "Diplomate": { en: "I'm afraid this may slip slightly. Would you mind if we pushed the review to tomorrow morning?", fr: "Je crains que ça prenne un peu de retard. Ça te va si on décale à demain matin ?", code: "Formulation douce et respectueuse, très naturelle au Royaume-Uni et au Canada." },
+        "Décontracté": { en: "No drama, just flagging we're a bit behind on this one. I'll have it sorted by tomorrow.", fr: "Pas de souci, je signale juste un léger retard. Ce sera réglé demain.", code: "Ton fluide et rassurant, fréquent en Australie et en Nouvelle-Zélande." }
+      },
+      "Relancer un mail": {
+        "Direct": { en: "Bumping this to the top of your inbox in case it got buried. Any thoughts?", fr: "Je remonte ce mail en haut de ta boîte au cas où il se serait perdu. T'en penses quoi ?", code: "Direct mais jamais perçu comme agressif dans un cadre pro anglophone." },
+        "Diplomate": { en: "Just checking in gently on my previous email whenever you have a moment.", fr: "Je prends juste des nouvelles de mon mail précédent quand tu as un moment.", code: "Zéro pression directe, laisse la main à l'autre personne." },
+        "Décontracté": { en: "Hey, just circling back on this one whenever you get a spare minute!", fr: "Salut, je reviens juste là-dessus quand tu as une minute !", code: "Idéal sur Slack, Teams ou avec un collègue proche." }
+      },
+      "Refuser poliment": {
+        "Direct": { en: "I don't have the bandwidth for this right now. Can we revisit it next week?", fr: "Je n'ai pas la capacité pour ça maintenant. On peut le reprendre la semaine prochaine ?", code: "Clair sur ta disponibilité et propose une alternative concrète." },
+        "Diplomate": { en: "Given current priorities, it might be a bit tight to take this on right now.", fr: "Vu les priorités actuelles, ça risque d'être un peu juste de prendre ça maintenant.", code: "Formulation nuancée pour dire que ça ne passe pas dans le planning." },
+        "Décontracté": { en: "Swamped this week! Could we push this to next week so it gets proper focus?", fr: "Débordé cette semaine ! On peut décaler à la semaine prochaine pour bien le faire ?", code: "Très naturel en équipe agile ou startup." }
+      }
+    };
+
     const DATA = {
       situations: {
         "Signaler un retard": [
@@ -131,8 +150,8 @@
       }
     };
 const state = {
-      route: "home", country: "États-Unis 🇺🇸", situation: "Signaler un retard",
-      allCountries: true, query: "", plan: "Starter", user: null,
+      route: "home", country: "États-Unis 🇺🇸", genAction: "Annoncer un retard", genTone: "Direct",
+      situation: "Signaler un retard", allCountries: true, query: "", plan: "Starter", user: null,
       favorites: JSON.parse(localStorage.getItem("wa_favs") || "[]"),
       settingsTab: "auth", mfaEnroll: null
     };
@@ -152,7 +171,7 @@ const state = {
     }
     function copyText(txt) { navigator.clipboard?.writeText(txt); toast("Copié !"); }
     async function saveFav(item, sitName) {
-      const entry = { title: `${item.pays} • ${sitName}`, en: item.en, fr: item.fr };
+      const entry = { title: `${item.pays || state.country} • ${sitName}`, en: item.en, fr: item.fr };
       state.favorites.unshift(entry);
       localStorage.setItem("wa_favs", JSON.stringify(state.favorites));
       if (sb && state.user) {
@@ -160,7 +179,12 @@ const state = {
       }
       toast("Ajouté aux favoris");
     }
-    function slideBy(dir) { const t = document.getElementById("slidesTrack"); if (t) t.scrollBy({ left: dir * 294, behavior: "smooth" }); }
+    function removeFav(idx) {
+      state.favorites.splice(idx, 1);
+      localStorage.setItem("wa_favs", JSON.stringify(state.favorites));
+      toast("Retiré des favoris"); render();
+    }
+    function slideBy(dir) { const t = document.getElementById("slidesTrack"); if (t) t.scrollBy({ left: dir * 284, behavior: "smooth" }); }
     async function doLogin(e) {
       e.preventDefault(); if (!sb) return toast("Configure Supabase URL & KEY");
       const { data, error } = await sb.auth.signInWithPassword({ email: document.getElementById("loginEmail").value.trim(), password: document.getElementById("loginPass").value });
@@ -207,24 +231,53 @@ function exportData() {
     function render() {
       const v = document.getElementById("view");
       if (state.route === "home") {
+        const actions = Object.keys(TEMPLATES).map(a => `<option value="${a}" ${a === state.genAction ? "selected" : ""}>${a}</option>`).join("");
+        const tones = Object.keys(TEMPLATES[state.genAction] || TEMPLATES["Annoncer un retard"]).map(t => `<option value="${t}" ${t === state.genTone ? "selected" : ""}>${t}</option>`).join("");
+        const tpl = (TEMPLATES[state.genAction] && TEMPLATES[state.genAction][state.genTone]) || TEMPLATES["Annoncer un retard"]["Direct"];
+
         const slides = Object.entries(DATA.situations).map(([sit, arr]) => {
           const item = arr.find(x => x.pays === state.country) || arr[0];
           return `<div class="slide"><div><div class="pill">${sit} • ${item.pays}</div><div class="slide-en" style="margin-top:8px;">"${item.en}"</div><div class="slide-fr" style="margin-top:6px;">${item.fr}</div></div><div class="row-actions"><button onclick="copyText(${JSON.stringify(item.en)})">Copier</button><button onclick="saveFav(${JSON.stringify(item)}, ${JSON.stringify(sit)})">⭐</button></div></div>`;
         }).join("");
-        v.innerHTML = `<div class="section-title">Fiches & Codes Terrain</div><div class="section-sub">Fais glisser les cartes ou utilise les flèches.</div><div class="slides-header"><span class="pill">${state.country}</span><div class="controls"><button onclick="slideBy(-1)">‹</button><button onclick="slideBy(1)">›</button></div></div><div class="slides-track" id="slidesTrack">${slides}</div><div class="row-actions" style="margin-top:12px;"><button class="primary" onclick="go('phrases')">Explorer toutes les phrases</button><button onclick="go('decoder')">Ouvrir le décodeur</button></div>`;
+
+        v.innerHTML = `
+          <div class="section-title">Message Express</div>
+          <div class="section-sub">Choisis ton intention et ton ton pour obtenir une phrase prête à envoyer.</div>
+          <div class="card">
+            <div class="controls">
+              <select onchange="state.genAction=this.value; render();">${actions}</select>
+              <select onchange="state.genTone=this.value; render();">${tones}</select>
+              <span class="pill">${state.country}</span>
+            </div>
+            <div class="phrase-en">"${tpl.en}"</div>
+            <div class="phrase-fr">🇫🇷 ${tpl.fr}</div>
+            <div class="phrase-code">💡 ${tpl.code}</div>
+            <div class="row-actions">
+              <button class="primary" onclick="copyText(${JSON.stringify(tpl.en)})">Copier le message</button>
+              <button onclick="saveFav(${JSON.stringify(tpl)}, ${JSON.stringify(state.genAction)})">⭐ Sauvegarder</button>
+            </div>
+          </div>
+          <div class="slides-header">
+            <span class="section-title" style="font-size:1.05rem; margin:0;">Fiches Terrain • ${state.country}</span>
+            <div class="controls"><button onclick="slideBy(-1)">‹</button><button onclick="slideBy(1)">›</button></div>
+          </div>
+          <div class="slides-track" id="slidesTrack">${slides}</div>`;
       } else if (state.route === "phrases") {
         const sitOptions = Object.keys(DATA.situations).map(s => `<option value="${s}" ${s === state.situation ? "selected" : ""}>${s}</option>`).join("");
         let list = DATA.situations[state.situation] || [];
         if (!state.allCountries) list = list.filter(x => x.pays === state.country);
         const cards = list.map(item => `<div class="card"><div class="card-meta"><span class="pill">${item.pays} • ${item.ton}</span></div><div class="phrase-en">"${item.en}"</div><div class="phrase-fr">🇫🇷 ${item.fr}</div><div class="phrase-code">💡 ${item.code}</div><div class="row-actions"><button class="primary" onclick="copyText(${JSON.stringify(item.en)})">Copier</button><button onclick="saveFav(${JSON.stringify(item)}, ${JSON.stringify(state.situation)})">⭐ Favori</button></div></div>`).join("");
-        v.innerHTML = `<div class="section-title">Phrases prêtes à l'emploi</div><div class="section-sub">Sélectionne une situation et filtre par pays.</div><div class="controls" style="margin-bottom:12px; flex-wrap:wrap;"><select onchange="state.situation=this.value; render();">${sitOptions}</select><button onclick="state.allCountries=!state.allCountries; render();">${state.allCountries ? "Tous les pays (6)" : "Pays actif uniquement"}</button></div>${cards || '<div class="card">Aucune fiche pour ce filtre.</div>'}`;
+        v.innerHTML = `<div class="section-title">Phrases prêtes à l'emploi</div><div class="section-sub">Sélectionne une situation et filtre par pays.</div><div class="controls" style="margin-bottom:12px;"><select onchange="state.situation=this.value; render();">${sitOptions}</select><button onclick="state.allCountries=!state.allCountries; render();">${state.allCountries ? "Tous les pays (6)" : "Pays actif uniquement"}</button></div>${cards || '<div class="card">Aucune fiche pour ce filtre.</div>'}`;
       } else if (state.route === "decoder") {
         const q = state.query.trim().toLowerCase();
         const cards = Object.entries(DATA.decoder).filter(([k, [sens]]) => !q || k.includes(q) || sens.toLowerCase().includes(q))
           .map(([k, [sens, ex]]) => `<div class="card"><div class="card-meta"><span class="pill">${k}</span></div><div class="phrase-fr">${sens}</div><div class="phrase-code">Exemple : <em>"${ex}"</em></div><div class="row-actions"><button onclick="copyText(${JSON.stringify(ex)})">Copier l'exemple</button></div></div>`).join("");
         v.innerHTML = `<div class="section-title">Décodeur Pro</div><div class="section-sub">Comprends les expressions entendues en réunion ou sur Slack/Teams.</div><input placeholder="Rechercher (ex: circle back, bandwidth, EOD, arvo)..." value="${state.query}" oninput="state.query=this.value; render();" style="margin-bottom:14px;" />${cards || '<div class="card">Aucun résultat.</div>'}`;
+      } else if (state.route === "favs") {
+        const cards = state.favorites.map((f, i) => `<div class="card"><div class="card-meta"><span class="pill">${f.title}</span></div><div class="phrase-en">"${f.en}"</div><div class="phrase-fr">🇫🇷 ${f.fr}</div><div class="row-actions"><button class="primary" onclick="copyText(${JSON.stringify(f.en)})">Copier</button><button onclick="removeFav(${i})">Retirer</button></div></div>`).join("");
+        v.innerHTML = `<div class="section-title">Favoris</div><div class="section-sub">${state.favorites.length} phrase(s) enregistrée(s).</div>${cards || '<div class="card">Aucune phrase enregistrée pour l\'instant.</div>'}`;
       } else if (state.route === "plans") {
-        v.innerHTML = `<div class="section-title">Abonnements Bêta</div><div class="section-sub">Plan actif : <strong>${state.plan}</strong> • Test gratuit pendant la Bêta.</div><div class="plans-grid"><div class="plan-box"><div><div class="pill">Starter</div><div class="plan-price" style="margin-top:6px;">0 € / mois</div><div class="plan-desc" style="margin-top:4px;">6 pays, slides, phrases et décodeur.</div></div><button onclick="setPlan('Starter')">Choisir Starter</button></div><div class="plan-box pro"><div><div class="pill">Expat Pro</div><div class="plan-price" style="margin-top:6px;">9,90 € <span class="pill">0 € Bêta</span></div><div class="plan-desc" style="margin-top:4px;">Favoris synchronisés, export & codes détaillés.</div></div><button class="primary" onclick="setPlan('Expat Pro')">Activer Pro</button></div><div class="plan-box team"><div><div class="pill">Team</div><div class="plan-price" style="margin-top:6px;">29 € <span class="pill">0 € Bêta</span></div><div class="plan-desc" style="margin-top:4px;">Tout Expat Pro + usage équipe & fiches dédiées.</div></div><button onclick="setPlan('Team')">Activer Team</button></div></div>`;
+        v.innerHTML = `<div class="section-title">Abonnements</div><div class="section-sub">Plan actif : <strong>${state.plan}</strong></div><div class="plans-grid"><div class="plan-box"><div><div class="pill">Starter</div><div class="plan-price" style="margin-top:6px;">0 € / mois</div><div class="plan-desc" style="margin-top:4px;">6 pays, générateur, phrases et décodeur.</div></div><button onclick="setPlan('Starter')">Choisir Starter</button></div><div class="plan-box pro"><div><div class="pill">Expat Pro</div><div class="plan-price" style="margin-top:6px;">9,90 € / mois</div><div class="plan-desc" style="margin-top:4px;">Favoris synchronisés, export & codes détaillés.</div></div><button class="primary" onclick="setPlan('Expat Pro')">Activer Pro</button></div><div class="plan-box team"><div><div class="pill">Team</div><div class="plan-price" style="margin-top:6px;">29 € / mois</div><div class="plan-desc" style="margin-top:4px;">Tout Expat Pro + usage équipe & fiches dédiées.</div></div><button onclick="setPlan('Team')">Activer Team</button></div></div>`;
       } else if (state.route === "settings") {
         const t = state.settingsTab;
         let body = "";
