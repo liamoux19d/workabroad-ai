@@ -17,11 +17,15 @@ for k, v in defaults.items():
 if st.session_state.theme == "light":
     st.markdown("""<style>
     #MainMenu, [data-testid="stToolbarActions"], footer {visibility: hidden;}
-    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {background-color: #F8FAFC !important; color: #1E293B !important;}
-    .main .block-container {padding-bottom: 96px !important;}
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+        background-color: #F8FAFC !important; color: #1E293B !important;
+        background-image: radial-gradient(circle at 80% 0%, rgba(15, 118, 110, 0.07), transparent 45%),
+                          radial-gradient(circle at 15% 20%, rgba(180, 83, 9, 0.05), transparent 40%) !important;
+    }
+    .main .block-container {padding-bottom: 96px !important; position: relative; z-index: 2;}
     [data-testid="stSidebar"] {background-color: #FFFFFF !important; border-right: 1px solid #E2E8F0 !important;}
     .stApp p, .stApp span, .stApp label, .stApp h1, .stApp h2, .stApp h3 {color: #1E293B !important;}
-    [data-testid="stVerticalBlockBorderWrapper"] {background-color: #FFFFFF !important; border: 1px solid #E2E8F0 !important; border-radius: 16px !important;}
+    [data-testid="stVerticalBlockBorderWrapper"] {background-color: rgba(255,255,255,0.92) !important; border: 1px solid #E2E8F0 !important; border-radius: 16px !important;}
     input, textarea, select, [data-baseweb="select"] > div {background-color: #FFFFFF !important; color: #1E293B !important; border-color: #CBD5E1 !important; border-radius: 12px !important;}
     button[kind="primary"] {background-color: #1E293B !important; border: none !important; border-radius: 14px !important;}
     button[kind="primary"] p, button[kind="primary"] span {color: #FFFFFF !important;}
@@ -29,21 +33,27 @@ if st.session_state.theme == "light":
     .plan-starter {border: 1.5px solid #64748B !important; border-radius: 16px; padding: 16px; background: #FFFFFF;}
     .plan-pro {border: 1.5px solid #0F766E !important; border-radius: 16px; padding: 16px; background: #F0FDFA;}
     .plan-team {border: 1.5px solid #B45309 !important; border-radius: 16px; padding: 16px; background: #FFFBEB;}
-    .slide-card {min-width: 270px; max-width: 280px; scroll-snap-align: start; border: 1px solid #E2E8F0; border-radius: 16px; padding: 16px; background: #FFFFFF;}
-    div[data-testid="stElementContainer"]:has(.dock-anchor) + div[data-testid="stHorizontalBlock"] {
+    .slide-card {min-width: 270px; max-width: 285px; scroll-snap-align: start; border: 1px solid #E2E8F0; border-radius: 16px; padding: 16px; background: rgba(255,255,255,0.95); transition: transform 0.2s ease;}
+    .slide-card:hover {transform: translateY(-3px);}
+    div[data-testid="stMainBlockContainer"] div[data-testid="stHorizontalBlock"]:last-child {
         position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important;
-        z-index: 9999 !important; padding: 8px 12px !important; backdrop-filter: blur(12px);
-        background: rgba(255, 255, 255, 0.94) !important; border-top: 1px solid #E2E8F0 !important;
+        z-index: 9999 !important; padding: 10px 16px !important; backdrop-filter: blur(14px) !important;
+        background: rgba(255, 255, 255, 0.95) !important; border-top: 1px solid #E2E8F0 !important;
+        box-shadow: 0 -4px 20px rgba(15, 23, 42, 0.06) !important;
     }
     </style>""", unsafe_allow_html=True)
 else:
     st.markdown("""<style>
     #MainMenu, [data-testid="stToolbarActions"], footer {visibility: hidden;}
-    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {background-color: #0E1117 !important; color: #E2E8F0 !important;}
-    .main .block-container {padding-bottom: 96px !important;}
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {
+        background-color: #0E1117 !important; color: #E2E8F0 !important;
+        background-image: radial-gradient(circle at 85% 0%, rgba(20, 184, 166, 0.08), transparent 45%),
+                          radial-gradient(circle at 15% 15%, rgba(217, 119, 6, 0.06), transparent 40%) !important;
+    }
+    .main .block-container {padding-bottom: 96px !important; position: relative; z-index: 2;}
     [data-testid="stSidebar"] {background-color: #151922 !important; border-right: 1px solid #262D3D !important;}
     .stApp p, .stApp span, .stApp label, .stApp h1, .stApp h2, .stApp h3 {color: #E2E8F0 !important;}
-    [data-testid="stVerticalBlockBorderWrapper"] {background-color: #151922 !important; border: 1px solid #262D3D !important; border-radius: 16px !important;}
+    [data-testid="stVerticalBlockBorderWrapper"] {background-color: rgba(21,25,34,0.92) !important; border: 1px solid #262D3D !important; border-radius: 16px !important;}
     input, textarea, select, [data-baseweb="select"] > div {background-color: #151922 !important; color: #E2E8F0 !important; border-color: #262D3D !important; border-radius: 12px !important;}
     button[kind="primary"] {background-color: #E2E8F0 !important; border: none !important; border-radius: 14px !important;}
     button[kind="primary"] p, button[kind="primary"] span {color: #0E1117 !important;}
@@ -51,15 +61,20 @@ else:
     .plan-starter {border: 1.5px solid #475569 !important; border-radius: 16px; padding: 16px; background: #151922;}
     .plan-pro {border: 1.5px solid #14B8A6 !important; border-radius: 16px; padding: 16px; background: #112224;}
     .plan-team {border: 1.5px solid #D97706 !important; border-radius: 16px; padding: 16px; background: #221B11;}
-    .slide-card {min-width: 270px; max-width: 280px; scroll-snap-align: start; border: 1px solid #262D3D; border-radius: 16px; padding: 16px; background: #151922;}
-    div[data-testid="stElementContainer"]:has(.dock-anchor) + div[data-testid="stHorizontalBlock"] {
+    .slide-card {min-width: 270px; max-width: 285px; scroll-snap-align: start; border: 1px solid #262D3D; border-radius: 16px; padding: 16px; background: rgba(21,25,34,0.95); transition: transform 0.2s ease;}
+    .slide-card:hover {transform: translateY(-3px);}
+    div[data-testid="stMainBlockContainer"] div[data-testid="stHorizontalBlock"]:last-child {
         position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important;
-        z-index: 9999 !important; padding: 8px 12px !important; backdrop-filter: blur(12px);
-        background: rgba(14, 17, 23, 0.94) !important; border-top: 1px solid #262D3D !important;
+        z-index: 9999 !important; padding: 10px 16px !important; backdrop-filter: blur(14px) !important;
+        background: rgba(14, 17, 23, 0.95) !important; border-top: 1px solid #262D3D !important;
+        box-shadow: 0 -4px 20px rgba(0, 0, 0, 0.35) !important;
     }
     </style>""", unsafe_allow_html=True)
 
-st.markdown("<style>.slides-track {display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px;}</style>", unsafe_allow_html=True)
+st.markdown("""<style>
+.slides-track {display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px;}
+.wa-pill {display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 0.75rem; font-weight: 600; border: 1px solid rgba(148,163,184,0.3); margin-bottom: 8px;}
+</style>""", unsafe_allow_html=True)
 
 @st.cache_resource
 def init_supabase() -> Client:
@@ -136,7 +151,7 @@ SITUATIONS = {
     "Négocier une deadline": [
         {"pays": "États-Unis 🇺🇸", "ton": "Direct", "en": "To deliver quality work, I'd suggest pushing this to Friday. Does that work with your timeline?", "fr": "Pour livrer un travail propre, je propose de décaler à vendredi. Ça colle avec ton planning ?", "code": "Justifie toujours le délai par la qualité ou les priorités."},
         {"pays": "Royaume-Uni 🇬🇧", "ton": "Diplomate", "en": "Given the current priorities, it might be a bit tight to wrap this up by Wednesday.", "fr": "Vu les priorités actuelles, ça risque d'être un peu juste de boucler ça pour mercredi.", "code": "Dire 'it might be a bit tight' signifie clairement 'c'est impossible'."},
-        {"pays": "Canada 🇨🇦", "ton": "Diplomate", "en": "Thanks for sending this over. I'd love to give it proper focus—could we aim for Thursday instead?", "fr": "Merci pour l'envoi. J'aimerais bien m'y consacrer à fond — on peut viser jeudi plutôt ?", "code": "Au Canada, on commence par une note positive."},
+        {"pays": "Canada 🇨🇦", "ton": "Diplomate", "en": "Thanks for sending this over. I'd love to give it proper focus—could we aim for Thursday instead?", "fr": "Merci pour l'envoi. J'aimerais m'y consacrer à fond — on peut viser jeudi plutôt ?", "code": "Au Canada, on commence par une note positive."},
     ],
     "Demander une précision en réunion": [
         {"pays": "États-Unis 🇺🇸", "ton": "Direct", "en": "Just to make sure we're aligned, what are the top two priorities here?", "fr": "Pour être sûr qu'on est alignés, quelles sont les deux priorités ici ?", "code": "'Make sure we're aligned' est la formule reine des réunions US."},
@@ -173,15 +188,16 @@ vue = st.session_state.mode_vue
 pays = st.session_state.pays
 
 if vue == "🏠 Accueil":
+    st.markdown(f"<span class='wa-pill'>100% Sans IA • {pays}</span>", unsafe_allow_html=True)
     st.title("🌍 WorkAbroad")
-    st.caption(f"Accent actif : **{pays}** • Glisse les cartes horizontalement →")
+    st.caption("Phrases prêtes à l'emploi & codes culturels • Glisse les cartes →")
 
     slides_html = "<div class='slides-track'>"
     for sit_nom, liste_p in SITUATIONS.items():
         premier = next((x for x in liste_p if x["pays"] == pays), liste_p[0])
         slides_html += (
             f"<div class='slide-card'>"
-            f"<div style='font-size:0.8rem; opacity:0.75;'>{sit_nom} • {premier['pays']}</div>"
+            f"<div style='font-size:0.78rem; opacity:0.72;'>{sit_nom} • {premier['pays']}</div>"
             f"<div style='font-weight:700; margin:8px 0; font-size:0.98rem;'>\"{premier['en']}\"</div>"
             f"<div style='font-size:0.85rem; opacity:0.85;'>{premier['fr']}</div>"
             f"</div>"
@@ -205,7 +221,7 @@ elif vue == "📚 Phrases":
     items = SITUATIONS[sit_choisie] if afficher_tous else [x for x in SITUATIONS[sit_choisie] if x["pays"] == pays]
     for idx, item in enumerate(items):
         with st.container(border=True):
-            st.markdown(f"**{item['pays']}** • *{item['ton']}*")
+            st.markdown(f"<span class='wa-pill'>{item['pays']} • {item['ton']}</span>", unsafe_allow_html=True)
             st.markdown(f"#### \"{item['en']}\"")
             st.write(f"🇫🇷 {item['fr']}")
             st.info(f"💡 {item['code']}")
@@ -415,7 +431,6 @@ elif vue == "⚙️ Settings":
             st.rerun()
 
 # --- BARRE DE NAVIGATION FIXÉE EN BAS (MOBILE & PC) ---
-st.markdown("<div class='dock-anchor'></div>", unsafe_allow_html=True)
 d1, d2, d3, d4, d5 = st.columns(5)
 if d1.button("🏠", key="dock_home", use_container_width=True, help="Accueil"):
     st.session_state.mode_vue = "🏠 Accueil"
