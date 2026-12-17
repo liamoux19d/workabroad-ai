@@ -3,12 +3,12 @@ import streamlit as st
 from gtts import gTTS
 from supabase import create_client, Client
 
-st.set_page_config(page_title="WorkAbroad", page_icon="🌍", layout="centered", initial_sidebar_state="expanded")
+st.set_page_config(page_title="WorkAbroad", page_icon="🌍", layout="centered", initial_sidebar_state="collapsed")
 
 defaults = {
     "theme": "dark", "user": None, "favoris_local": [], "quiz_idx": 0, "quiz_score": 0,
-    "pays": "États-Unis 🇺🇸", "mode_vue": "📚 Phrases", "plan_beta": "Starter",
-    "notif_toast": True, "notif_email_login": True
+    "pays": "États-Unis 🇺🇸", "mode_vue": "🏠 Accueil", "plan_beta": "Starter",
+    "notif_toast": True, "mfa_factors": []
 }
 for k, v in defaults.items():
     if k not in st.session_state:
@@ -17,32 +17,43 @@ for k, v in defaults.items():
 if st.session_state.theme == "light":
     st.markdown("""<style>
     #MainMenu, [data-testid="stToolbarActions"], footer {visibility: hidden;}
-    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {background-color: #FFFFFF !important; color: #0F172A !important;}
-    [data-testid="stSidebar"] {background-color: #F8FAFC !important; border-right: 1px solid #E2E8F0 !important;}
-    .stApp p, .stApp span, .stApp label, .stApp h1, .stApp h2, .stApp h3 {color: #0F172A !important;}
-    [data-testid="stVerticalBlockBorderWrapper"] {background-color: #F8FAFC !important; border: 1px solid #E2E8F0 !important; border-radius: 14px !important;}
-    input, textarea, select, [data-baseweb="select"] > div {background-color: #FFFFFF !important; color: #0F172A !important; border-color: #CBD5E1 !important; border-radius: 12px !important;}
-    button[kind="primary"] {background-color: #2563EB !important; border: none !important; border-radius: 14px !important;}
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {background-color: #F8FAFC !important; color: #1E293B !important; padding-bottom: 84px !important;}
+    [data-testid="stSidebar"] {background-color: #FFFFFF !important; border-right: 1px solid #E2E8F0 !important;}
+    .stApp p, .stApp span, .stApp label, .stApp h1, .stApp h2, .stApp h3 {color: #1E293B !important;}
+    [data-testid="stVerticalBlockBorderWrapper"] {background-color: #FFFFFF !important; border: 1px solid #E2E8F0 !important; border-radius: 16px !important;}
+    input, textarea, select, [data-baseweb="select"] > div {background-color: #FFFFFF !important; color: #1E293B !important; border-color: #CBD5E1 !important; border-radius: 12px !important;}
+    button[kind="primary"] {background-color: #1E293B !important; border: none !important; border-radius: 14px !important;}
     button[kind="primary"] p, button[kind="primary"] span {color: #FFFFFF !important;}
+    button[kind="secondary"] {background-color: #FFFFFF !important; color: #1E293B !important; border: 1px solid #CBD5E1 !important; border-radius: 14px !important;}
+    .plan-starter {border: 1.5px solid #64748B !important; border-radius: 16px; padding: 16px; background: #FFFFFF;}
+    .plan-pro {border: 1.5px solid #0F766E !important; border-radius: 16px; padding: 16px; background: #F0FDFA;}
+    .plan-team {border: 1.5px solid #B45309 !important; border-radius: 16px; padding: 16px; background: #FFFBEB;}
+    .slide-card {min-width: 270px; max-width: 280px; scroll-snap-align: start; border: 1px solid #E2E8F0; border-radius: 16px; padding: 16px; background: #FFFFFF;}
     </style>""", unsafe_allow_html=True)
 else:
     st.markdown("""<style>
     #MainMenu, [data-testid="stToolbarActions"], footer {visibility: hidden;}
-    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {background-color: #0D1117 !important; color: #F1F5F9 !important;}
-    [data-testid="stSidebar"] {background-color: #161B22 !important; border-right: 1px solid #21262D !important;}
-    [data-testid="stVerticalBlockBorderWrapper"] {background-color: #161B22 !important; border-color: #30363D !important; border-radius: 14px !important;}
-    input, textarea, select, [data-baseweb="select"] > div {background-color: #161B22 !important; color: #F1F5F9 !important; border-color: #30363D !important; border-radius: 12px !important;}
-    button[kind="primary"] {background-color: #2563EB !important; border: none !important; border-radius: 14px !important;}
-    button[kind="primary"] p, button[kind="primary"] span {color: #FFFFFF !important;}
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {background-color: #0E1117 !important; color: #E2E8F0 !important; padding-bottom: 84px !important;}
+    [data-testid="stSidebar"] {background-color: #151922 !important; border-right: 1px solid #262D3D !important;}
+    .stApp p, .stApp span, .stApp label, .stApp h1, .stApp h2, .stApp h3 {color: #E2E8F0 !important;}
+    [data-testid="stVerticalBlockBorderWrapper"] {background-color: #151922 !important; border: 1px solid #262D3D !important; border-radius: 16px !important;}
+    input, textarea, select, [data-baseweb="select"] > div {background-color: #151922 !important; color: #E2E8F0 !important; border-color: #262D3D !important; border-radius: 12px !important;}
+    button[kind="primary"] {background-color: #E2E8F0 !important; border: none !important; border-radius: 14px !important;}
+    button[kind="primary"] p, button[kind="primary"] span {color: #0E1117 !important;}
+    button[kind="secondary"] {background-color: #151922 !important; color: #E2E8F0 !important; border: 1px solid #262D3D !important; border-radius: 14px !important;}
+    .plan-starter {border: 1.5px solid #475569 !important; border-radius: 16px; padding: 16px; background: #151922;}
+    .plan-pro {border: 1.5px solid #14B8A6 !important; border-radius: 16px; padding: 16px; background: #112224;}
+    .plan-team {border: 1.5px solid #D97706 !important; border-radius: 16px; padding: 16px; background: #221B11;}
+    .slide-card {min-width: 270px; max-width: 280px; scroll-snap-align: start; border: 1px solid #262D3D; border-radius: 16px; padding: 16px; background: #151922;}
     </style>""", unsafe_allow_html=True)
 
 st.markdown("""<style>
-.plan-card-starter {border: 1.5px solid #10B981 !important; border-radius: 16px; padding: 16px; background: linear-gradient(160deg, rgba(16,185,129,0.12), rgba(15,23,42,0.02));}
-.plan-card-pro {border: 1.5px solid #3B82F6 !important; border-radius: 16px; padding: 16px; background: linear-gradient(160deg, rgba(59,130,246,0.18), rgba(99,102,241,0.08)); box-shadow: 0 0 24px rgba(59,130,246,0.14);}
-.plan-card-team {border: 1.5px solid #A855F7 !important; border-radius: 16px; padding: 16px; background: linear-gradient(160deg, rgba(168,85,247,0.16), rgba(236,72,153,0.06));}
-.plan-badge-s {display:inline-block; padding:2px 8px; border-radius:999px; font-size:0.75rem; font-weight:700; background:rgba(16,185,129,0.18); color:#10B981 !important;}
-.plan-badge-p {display:inline-block; padding:2px 8px; border-radius:999px; font-size:0.75rem; font-weight:700; background:rgba(59,130,246,0.22); color:#60A5FA !important;}
-.plan-badge-t {display:inline-block; padding:2px 8px; border-radius:999px; font-size:0.75rem; font-weight:700; background:rgba(168,85,247,0.22); color:#C084FC !important;}
+.slides-track {display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px;}
+.bottom-dock-marker + div[data-testid="stHorizontalBlock"] {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 999;
+    padding: 8px 14px; backdrop-filter: blur(12px);
+    background: rgba(14, 17, 23, 0.92); border-top: 1px solid #262D3D;
+}
 </style>""", unsafe_allow_html=True)
 
 @st.cache_resource
@@ -101,6 +112,13 @@ def supprimer_favori(item):
             pass
     st.session_state.favoris_local = [x for x in st.session_state.favoris_local if x != item]
 
+def rafraichir_mfa():
+    try:
+        res = supabase.auth.mfa.list_factors()
+        st.session_state.mfa_factors = getattr(res, "totp", []) or []
+    except Exception:
+        st.session_state.mfa_factors = []
+
 SITUATIONS = {
     "Signaler un retard": [
         {"pays": "États-Unis 🇺🇸", "ton": "Direct", "en": "Heads up, this is running slightly behind schedule. I'll share an updated ETA by EOD.", "fr": "Petit point : ça prend un léger retard. Je t'envoie la nouvelle heure estimée avant la fin de la journée.", "code": "Aux US, on prévient tôt et on donne toujours une nouvelle deadline."},
@@ -120,11 +138,6 @@ SITUATIONS = {
         {"pays": "Royaume-Uni 🇬🇧", "ton": "Diplomate", "en": "Sorry to jump in, could we just double-check the next steps on that point?", "fr": "Désolé d'interrompre, peut-on vérifier les prochaines étapes sur ce point ?", "code": "'Sorry to jump in' permet de couper la parole poliment."},
         {"pays": "Irlande 🇮🇪", "ton": "Chaleureux", "en": "Quick question if you don't mind—who's taking the lead on this part?", "fr": "Petite question si ça ne te dérange pas — qui gère cette partie ?", "code": "Poli et naturel pour clarifier les rôles."},
     ],
-    "Relancer un mail sans réponse": [
-        {"pays": "États-Unis 🇺🇸", "ton": "Direct", "en": "Bumping this to the top of your inbox in case it got buried. Any thoughts?", "fr": "Je remonte ce mail en haut de ta boîte au cas où il se serait perdu. T'en penses quoi ?", "code": "Très courant et jamais perçu comme agressif aux US."},
-        {"pays": "Royaume-Uni 🇬🇧", "ton": "Diplomate", "en": "Just checking in gently on my previous email whenever you have a moment.", "fr": "Je prends juste des nouvelles de mon mail précédent quand tu auras un moment.", "code": "Poli, patient, zéro pression directe."},
-        {"pays": "Nouvelle-Zélande 🇳🇿", "ton": "Décontracté", "en": "Hey, just circling back on this one whenever you get a spare minute!", "fr": "Salut, je reviens juste là-dessus quand tu auras une minute !", "code": "Très décontracté et bienveillant."},
-    ],
 }
 
 DECODEUR = {
@@ -132,80 +145,80 @@ DECODEUR = {
     "bandwidth": ("Temps ou capacité disponible pour prendre une tâche.", "I don't have the bandwidth for this right now."),
     "eod": ("End Of Day : avant la fin de la journée de travail.", "I'll send the file over by EOD."),
     "touch base": ("Faire un point rapide (oral ou écrit).", "Let's touch base on Friday to check progress."),
-    "loop in": ("Ajouter quelqu'un dans la boucle (email ou réunion).", "I'll loop Sarah in so she's aware."),
+    "loop in": ("Ajouter quelqu'un dans la boucle.", "I'll loop Sarah in so she's aware."),
     "take this offline": ("En discuter à part après la réunion.", "Good point—let's take this offline after the call."),
-    "heads up": ("Alerte rapide / prévenir à l'avance.", "Just a quick heads up, the meeting moved to 3 PM."),
-    "arvo": ("Après-midi (argot pro courant en Australie / Nouvelle-Zélande).", "I'll send it through this arvo."),
-    "sweet as": ("Parfait / pas de souci (Nouvelle-Zélande / Australie).", "Sweet as, thanks for sorting that out!"),
+    "arvo": ("Après-midi (Australie / Nouvelle-Zélande).", "I'll send it through this arvo."),
+    "sweet as": ("Parfait / pas de souci (NZ / Australie).", "Sweet as, thanks for sorting that out!"),
 }
 favoris = lire_favoris()
 
 with st.sidebar:
-    st.markdown("## 🌍 WorkAbroad")
-    st.caption("Guide de poche anglais pro • `BÊTA`")
-    st.divider()
-
-    nav_items = [
-        ("📚 Phrases", "nav_phrases"),
-        ("🔎 Décodeur", "nav_decodeur"),
-        ("🎯 Quiz", "nav_quiz"),
-        (f"⭐ Favoris ({len(favoris)})", "nav_favs"),
-        ("💎 Plans", "nav_plans"),
-        ("⚙️ Settings", "nav_settings"),
-    ]
-    for label_n, key_n in nav_items:
-        if st.button(label_n, key=key_n, use_container_width=True):
-            st.session_state.mode_vue = label_n.split(" (")[0]
-            st.rerun()
-
-    st.divider()
+    st.markdown("### 🌍 WorkAbroad")
+    st.caption("Guide anglais pro • `BÊTA`")
     st.session_state.pays = st.selectbox("Pays / Accent :", list(ACCENTS.keys()), index=list(ACCENTS.keys()).index(st.session_state.pays), key="side_pays")
-    if st.session_state.user:
-        st.caption(f"🟢 Connecté : **{st.session_state.user.email}**")
-    else:
-        st.caption("⚪ Mode invité (Favoris locaux)")
-    st.caption(f"Plan actif : **{st.session_state.plan_beta}**")
+    clair = st.toggle("☀️ Mode Clair" if st.session_state.theme == "light" else "🌙 Mode Sombre", value=(st.session_state.theme == "light"), key="side_theme")
+    if ("light" if clair else "dark") != st.session_state.theme:
+        st.session_state.theme = "light" if clair else "dark"
+        st.rerun()
+    st.divider()
+    st.caption(f"Plan : **{st.session_state.plan_beta}**")
+    st.caption("🟢 Connecté" if st.session_state.user else "⚪ Mode invité")
 
 vue = st.session_state.mode_vue
 pays = st.session_state.pays
 
-if vue == "📚 Phrases":
+if vue == "🏠 Accueil":
+    st.title("🌍 WorkAbroad")
+    st.caption(f"Accent actif : **{pays}** • Glisse les cartes horizontalement →")
+
+    slides_html = "<div class='slides-track'>"
+    for sit_nom, liste_p in SITUATIONS.items():
+        premier = next((x for x in liste_p if x["pays"] == pays), liste_p[0])
+        slides_html += (
+            f"<div class='slide-card'>"
+            f"<div style='font-size:0.8rem; opacity:0.75;'>{sit_nom} • {premier['pays']}</div>"
+            f"<div style='font-weight:700; margin:8px 0; font-size:0.98rem;'>\"{premier['en']}\"</div>"
+            f"<div style='font-size:0.85rem; opacity:0.85;'>{premier['fr']}</div>"
+            f"</div>"
+        )
+    slides_html += "</div>"
+    st.markdown(slides_html, unsafe_allow_html=True)
+
+    st.markdown("### Accès rapide")
+    c1, c2 = st.columns(2)
+    if c1.button("📚 Toutes les phrases", type="primary", key="home_go_phrases", use_container_width=True):
+        st.session_state.mode_vue = "📚 Phrases"
+        st.rerun()
+    if c2.button("🔎 Décodeur pro", key="home_go_dec", use_container_width=True):
+        st.session_state.mode_vue = "🔎 Décodeur"
+        st.rerun()
+
+elif vue == "📚 Phrases":
     st.title("📚 Phrases prêtes à copier")
-    st.caption("Choisis une situation et récupère la formulation adaptée au pays.")
     sit_choisie = st.selectbox("Situation :", list(SITUATIONS.keys()), key="sit_sel")
-    afficher_tous = st.toggle("Afficher tous les pays", value=True, key="show_all_countries")
-
-    items = SITUATIONS[sit_choisie]
-    if not afficher_tous:
-        items = [x for x in items if x["pays"] == pays]
-
-    if not items:
-        st.info(f"Aucune fiche spécifique pour **{pays}** dans cette situation — active **Afficher tous les pays**.")
+    afficher_tous = st.toggle("Afficher les 6 pays", value=True, key="show_all_countries")
+    items = SITUATIONS[sit_choisie] if afficher_tous else [x for x in SITUATIONS[sit_choisie] if x["pays"] == pays]
     for idx, item in enumerate(items):
         with st.container(border=True):
             st.markdown(f"**{item['pays']}** • *{item['ton']}*")
             st.markdown(f"#### \"{item['en']}\"")
             st.write(f"🇫🇷 {item['fr']}")
-            st.info(f"💡 **Code culturel :** {item['code']}")
-            b1, b2 = st.columns([1.2, 1.5])
+            st.info(f"💡 {item['code']}")
+            b1, b2 = st.columns([1.2, 1.4])
             if b1.button("🔊 Écouter", key=f"aud_{sit_choisie}_{idx}"):
                 aud = generer_audio(item["en"], item["pays"])
                 if aud:
                     st.audio(aud, format="audio/mp3")
             if b2.button("⭐ Sauver", key=f"fav_{sit_choisie}_{idx}"):
-                sauver_favori(f"{item['pays']} • {sit_choisie}", f"\"{item['en']}\"\n\n🇫🇷 {item['fr']}\n\n💡 {item['code']}")
+                sauver_favori(f"{item['pays']} • {sit_choisie}", f"\"{item['en']}\"\n\n🇫🇷 {item['fr']}")
                 notifier("Ajouté aux favoris !")
                 st.rerun()
 
 elif vue == "🔎 Décodeur":
-    st.title("🔎 Décodeur d'expressions pro")
-    st.caption("Tape un mot entendu en réunion ou vu sur Slack/Teams.")
-    req = st.text_input("Expression à chercher :", placeholder="Ex: bandwidth, circle back, EOD, arvo...", key="dec_input")
-    resultats = {k: v for k, v in DECODEUR.items() if not req or req.lower().strip() in k or req.lower().strip() in v[0].lower()}
-    if not resultats:
-        st.warning("Expression introuvable dans la base locale.")
-    else:
-        for k, (sens, ex) in resultats.items():
+    st.title("🔎 Décodeur pro")
+    req = st.text_input("Expression :", placeholder="Ex: bandwidth, circle back, EOD, arvo...", key="dec_input")
+    for k, (sens, ex) in DECODEUR.items():
+        if not req or req.lower().strip() in k or req.lower().strip() in sens.lower():
             with st.container(border=True):
                 st.markdown(f"### `{k}`")
                 st.write(f"**Sens :** {sens}")
@@ -216,21 +229,18 @@ elif vue == "🔎 Décodeur":
                         st.audio(aud, format="audio/mp3")
 elif vue == "🎯 Quiz":
     st.title("🎯 Quiz Express")
-    st.caption("Teste tes réflexes d'anglais pro en 30 secondes.")
     questions = [
-        ("Que signifie « I don't have the bandwidth » ?", ["Je n'ai pas assez de temps/capacité", "Mon Wi-Fi est lent", "Je suis en congé"], "Je n'ai pas assez de temps/capacité"),
-        ("Que signifie « Let's take this offline » ?", ["Couper internet", "En discuter à part après la réunion", "Annuler le projet"], "En discuter à part après la réunion"),
-        ("Au UK, que veut dire « It might be a bit tight » ?", ["C'est trop cher", "C'est quasiment impossible dans ce délai", "C'est validé"], "C'est quasiment impossible dans ce délai"),
-        ("En Nouvelle-Zélande, que veut dire « Sweet as » ?", ["Très sucré", "Parfait / pas de souci", "Trop cher"], "Parfait / pas de souci"),
+        ("« I don't have the bandwidth » signifie :", ["Pas assez de temps/capacité", "Wi-Fi lent", "En congé"], "Pas assez de temps/capacité"),
+        ("« Let's take this offline » signifie :", ["Couper internet", "En discuter à part après l'appel", "Annuler"], "En discuter à part après l'appel"),
+        ("Au UK, « It might be a bit tight » veut dire :", ["Trop cher", "Quasiment impossible dans ce délai", "Validé"], "Quasiment impossible dans ce délai"),
     ]
     idx = st.session_state.quiz_idx
     if idx < len(questions):
         q, opts, bonne = questions[idx]
-        st.progress(idx / len(questions))
         with st.container(border=True):
             st.markdown(f"### Question {idx + 1} / {len(questions)}")
             st.write(q)
-            choix = st.radio("Ta réponse :", opts, key=f"q_radio_{idx}")
+            choix = st.radio("Réponse :", opts, key=f"q_radio_{idx}")
             if st.button("Valider", type="primary", key=f"q_val_{idx}"):
                 if choix == bonne:
                     st.session_state.quiz_score += 1
@@ -240,19 +250,19 @@ elif vue == "🎯 Quiz":
                 st.session_state.quiz_idx += 1
                 st.rerun()
     else:
-        st.success(f"Terminé ! Ton score : **{st.session_state.quiz_score} / {len(questions)}**")
+        st.success(f"Score : **{st.session_state.quiz_score} / {len(questions)}**")
         if st.button("🔄 Recommencer", type="primary", key="q_reset"):
             st.session_state.quiz_idx = 0
             st.session_state.quiz_score = 0
             st.rerun()
 
 elif vue == "⭐ Favoris":
-    st.title("⭐ Mes Favoris")
+    st.title("⭐ Favoris")
     if not favoris:
-        st.info("Tu n'as encore aucune phrase en favori. Ajoutes-en depuis **📚 Phrases** !")
+        st.info("Aucun favori enregistré pour l'instant.")
     else:
         export = "\n\n---\n\n".join([f"### {f['categorie']}\n{f['contenu']}" for f in favoris])
-        st.download_button("⬇️ Télécharger mes favoris (.txt)", export.encode("utf-8"), "workabroad_favoris.txt", "text/plain", type="primary", use_container_width=True)
+        st.download_button("⬇️ Exporter (.txt)", export.encode("utf-8"), "workabroad_favoris.txt", "text/plain", type="primary", use_container_width=True)
         for i, fav in enumerate(favoris):
             with st.container(border=True):
                 st.markdown(f"**{fav['categorie']}**")
@@ -262,96 +272,141 @@ elif vue == "⭐ Favoris":
                     st.rerun()
 
 elif vue == "💎 Plans":
-    st.title("💎 WorkAbroad Bêta & Plans")
-    st.caption(f"Plan actuel : **{st.session_state.plan_beta}** • En phase Bêta, les offres payantes sont testables gratuitement.")
-
+    st.title("💎 Plans Bêta")
+    st.caption(f"Plan actif : **{st.session_state.plan_beta}**")
     col_f, col_p, col_t = st.columns(3)
     with col_f:
-        st.markdown("<div class='plan-card-starter'><span class='plan-badge-s'>DÉCOUVERTE</span><h3>🆓 Starter</h3><p><b>0 € / mois</b></p><p style='font-size:0.85rem; opacity:0.85;'>• Phrases & Décodeur<br>• Favoris locaux<br>• 6 pays inclus</p></div>", unsafe_allow_html=True)
-        if st.button("Choisir Starter", key="plan_starter", use_container_width=True):
+        st.markdown("<div class='plan-starter'><h3>Starter</h3><p><b>0 € / mois</b></p><p style='font-size:0.84rem;'>Phrases, Décodeur & Quiz • 6 pays</p></div>", unsafe_allow_html=True)
+        if st.button("Choisir Starter", key="p_st", use_container_width=True):
             st.session_state.plan_beta = "Starter"
             notifier("Plan Starter activé")
             st.rerun()
-
     with col_p:
-        st.markdown("<div class='plan-card-pro'><span class='plan-badge-p'>POPULAIRE BÊTA</span><h3>🚀 Expat Pro</h3><p><b>9,90 € / mois</b> <i>(0 € Bêta)</i></p><p style='font-size:0.85rem; opacity:0.85;'>• Favoris synchronisés cloud<br>• Audio illimité 6 accents<br>• Export fiche mémo (.txt)</p></div>", unsafe_allow_html=True)
-        if st.button("Activer Pro Bêta", type="primary", key="plan_pro", use_container_width=True):
+        st.markdown("<div class='plan-pro'><h3>Expat Pro</h3><p><b>9,90 € / mois</b> <i>(0 € Bêta)</i></p><p style='font-size:0.84rem;'>Favoris cloud • Audio • Export</p></div>", unsafe_allow_html=True)
+        if st.button("Activer Pro", type="primary", key="p_pr", use_container_width=True):
             st.session_state.plan_beta = "Expat Pro (Bêta)"
-            notifier("Offre Expat Pro Bêta activée !")
+            notifier("Expat Pro Bêta activé")
             st.rerun()
-
     with col_t:
-        st.markdown("<div class='plan-card-team'><span class='plan-badge-t'>ÉQUIPE</span><h3>💼 Team</h3><p><b>29 € / mois</b> <i>(0 € Bêta)</i></p><p style='font-size:0.85rem; opacity:0.85;'>• Tout Expat Pro<br>• Accès multi-utilisateurs<br>• Guides pays sur-mesure</p></div>", unsafe_allow_html=True)
-        if st.button("Activer Team Bêta", key="plan_team", use_container_width=True):
+        st.markdown("<div class='plan-team'><h3>Team</h3><p><b>29 € / mois</b> <i>(0 € Bêta)</i></p><p style='font-size:0.84rem;'>Tout Pro • Multi-accès • Guides</p></div>", unsafe_allow_html=True)
+        if st.button("Activer Team", key="p_tm", use_container_width=True):
             st.session_state.plan_beta = "Team (Bêta)"
-            notifier("Offre Team Bêta activée !")
+            notifier("Team Bêta activé")
             st.rerun()
 
 elif vue == "⚙️ Settings":
     st.title("⚙️ Settings")
-    s_acc, s_gen, s_not, s_rgpd = st.tabs(["Compte & Connexion", "Général", "Notifications", "Confidentialité"])
+    t_auth, t_mfa, t_rgpd = st.tabs(["Connexion / Compte", "MFA (2FA)", "RGPD & Données"])
 
-    with s_acc:
+    with t_auth:
         if st.session_state.user:
             st.success(f"Connecté : **{st.session_state.user.email}**")
-            if st.button("🚪 Se déconnecter", key="set_logout", use_container_width=True):
+            if st.button("🚪 Déconnexion", key="btn_logout", use_container_width=True):
                 try:
                     supabase.auth.sign_out()
                 except Exception:
                     pass
                 st.session_state.user = None
+                st.session_state.mfa_factors = []
                 st.rerun()
         else:
-            st.caption("Connecte-toi pour sauvegarder tes favoris dans la base de données Supabase.")
-            t_magic, t_in, t_up = st.tabs(["Lien par email", "Mot de passe", "Créer un compte"])
-            with t_magic:
-                with st.form("magic_login"):
-                    em_m = st.text_input("Ton email")
-                    if st.form_submit_button("📩 Envoyer un lien de connexion par mail", type="primary", use_container_width=True):
-                        try:
-                            supabase.auth.sign_in_with_otp({"email": em_m.strip()})
-                            st.success("Mail de connexion envoyé ! Vérifie ta boîte de réception (et les spams).")
-                        except Exception as e:
-                            st.error(f"Impossible d'envoyer le mail : {e}")
-            with t_in:
-                with st.form("pw_login"):
+            st.caption("Si la confirmation par mail est active dans Supabase, clique sur le lien reçu avant de te connecter.")
+            sub_in, sub_up, sub_ml = st.tabs(["Se connecter", "Créer un compte", "Lien mail"])
+            with sub_in:
+                with st.form("form_login"):
                     em = st.text_input("Email")
                     pw = st.text_input("Mot de passe", type="password")
-                    if st.form_submit_button("Se connecter", type="primary", use_container_width=True):
+                    if st.form_submit_button("Connexion", type="primary", use_container_width=True):
                         try:
                             r = supabase.auth.sign_in_with_password({"email": em.strip(), "password": pw})
                             if r.user:
                                 st.session_state.user = r.user
-                                notifier("Connexion réussie !")
+                                rafraichir_mfa()
+                                notifier("Connecté !")
                                 st.rerun()
-                        except Exception:
-                            st.error("Identifiants incorrects.")
-            with t_up:
-                with st.form("pw_signup"):
+                        except Exception as e:
+                            st.error(f"Connexion impossible : {e}")
+            with sub_up:
+                with st.form("form_signup"):
                     em2 = st.text_input("Email")
-                    pw2 = st.text_input("Mot de passe (6 car. min)", type="password")
-                    if st.form_submit_button("Créer mon compte", type="primary", use_container_width=True):
+                    pw2 = st.text_input("Mot de passe (8 car. min conseillé)", type="password")
+                    if st.form_submit_button("Créer le compte", type="primary", use_container_width=True):
                         try:
                             r = supabase.auth.sign_up({"email": em2.strip(), "password": pw2})
                             if r.user:
-                                st.session_state.user = r.user
-                                st.success("Compte créé ! Vérifie tes emails si une confirmation est demandée.")
-                                st.rerun()
+                                st.success("Compte créé. Si un mail de confirmation a été envoyé, valide-le puis connecte-toi dans l'onglet 'Se connecter'.")
                         except Exception as e:
-                            st.error(f"Erreur : {e}")
+                            st.error(f"Erreur inscription : {e}")
+            with sub_ml:
+                with st.form("form_magic"):
+                    em3 = st.text_input("Email")
+                    if st.form_submit_button("Envoyer un lien de connexion", type="primary", use_container_width=True):
+                        try:
+                            supabase.auth.sign_in_with_otp({"email": em3.strip()})
+                            st.success("Lien envoyé par email.")
+                        except Exception as e:
+                            st.error(f"Erreur envoi mail : {e}")
 
-    with s_gen:
-        clair = st.toggle("☀️ Mode Clair (désactivé = Mode Sombre)", value=(st.session_state.theme == "light"), key="set_theme")
-        if ("light" if clair else "dark") != st.session_state.theme:
-            st.session_state.theme = "light" if clair else "dark"
+    with t_mfa:
+        if not st.session_state.user:
+            st.info("Connecte-toi d'abord pour gérer la double authentification (MFA TOTP).")
+        else:
+            rafraichir_mfa()
+            st.caption(f"Facteurs TOTP détectés : **{len(st.session_state.mfa_factors)}**")
+            if st.button("Activer / Générer un secret TOTP", type="primary", key="mfa_enroll"):
+                try:
+                    enr = supabase.auth.mfa.enroll({"factor_type": "totp", "friendly_name": "WorkAbroad"})
+                    st.session_state.mfa_enroll_data = enr
+                    st.rerun()
+                except Exception as e:
+                    st.error(f"MFA non activé côté Supabase : {e}")
+            if st.session_state.get("mfa_enroll_data"):
+                totp_info = getattr(st.session_state.mfa_enroll_data, "totp", None)
+                secret_val = getattr(totp_info, "secret", "") if totp_info else ""
+                factor_id = getattr(st.session_state.mfa_enroll_data, "id", "")
+                if secret_val:
+                    st.code(secret_val, language="text")
+                code_6 = st.text_input("Code à 6 chiffres de ton appli d'authentification :", key="mfa_code_input")
+                if st.button("Vérifier le code MFA", key="mfa_verify_btn") and factor_id and code_6:
+                    try:
+                        ch = supabase.auth.mfa.challenge({"factor_id": factor_id})
+                        supabase.auth.mfa.verify({"factor_id": factor_id, "challenge_id": ch.id, "code": code_6.strip()})
+                        st.session_state.pop("mfa_enroll_data", None)
+                        notifier("MFA activé !")
+                        st.rerun()
+                    except Exception as e:
+                        st.error(f"Code invalide : {e}")
+
+    with t_rgpd:
+        st.markdown("### Protection des données (RGPD)")
+        st.write("• **Aucune IA tierce :** tes textes ne sont pas envoyés à un modèle d'IA externe.")
+        st.write("• **Données collectées :** uniquement ton email (si connecté) et tes favoris enregistrés.")
+        st.write("• **Droits d'accès et de suppression :** tu peux exporter tes favoris ou effacer tes données enregistrées à tout moment.")
+        if st.button("🗑️ Supprimer tous mes favoris enregistrés", key="rgpd_delete_all"):
+            if st.session_state.user:
+                try:
+                    supabase.table("carnet").delete().eq("user_id", st.session_state.user.id).execute()
+                except Exception:
+                    pass
+            st.session_state.favoris_local = []
+            notifier("Données favoris supprimées.")
             st.rerun()
-        st.session_state.pays = st.selectbox("Pays / Accent par défaut", list(ACCENTS.keys()), index=list(ACCENTS.keys()).index(st.session_state.pays), key="set_pays")
 
-    with s_not:
-        st.session_state.notif_toast = st.toggle("Notifications rapides dans l'app (toast)", value=st.session_state.notif_toast, key="set_notif_toast")
-        st.session_state.notif_email_login = st.toggle("Recevoir un email lors de la connexion (Magic Link)", value=st.session_state.notif_email_login, key="set_notif_mail")
-        st.caption("Les emails de connexion et de confirmation sont envoyés directement par Supabase Auth.")
-
-    with s_rgpd:
-        st.markdown("**Protection de tes données (RGPD)**")
-        st.caption("• Aucune IA externe ne reçoit tes données.\n• Seuls ton email (si tu crées un compte) et tes favoris sont stockés dans Supabase.\n• Tu peux exporter ou supprimer tes favoris à tout moment depuis l'onglet **Favoris**.")
+# --- BARRE DE NAVIGATION FIXÉE EN BAS (STYLE APPLI MOBILE) ---
+st.markdown("<div class='bottom-dock-marker'></div>", unsafe_allow_html=True)
+d1, d2, d3, d4, d5 = st.columns(5)
+if d1.button("🏠", key="dock_home", use_container_width=True, help="Accueil"):
+    st.session_state.mode_vue = "🏠 Accueil"
+    st.rerun()
+if d2.button("📚", key="dock_phrases", use_container_width=True, help="Phrases"):
+    st.session_state.mode_vue = "📚 Phrases"
+    st.rerun()
+if d3.button("🔎", key="dock_dec", use_container_width=True, help="Décodeur"):
+    st.session_state.mode_vue = "🔎 Décodeur"
+    st.rerun()
+if d4.button("💎", key="dock_plans", use_container_width=True, help="Plans"):
+    st.session_state.mode_vue = "💎 Plans"
+    st.rerun()
+if d5.button("⚙️", key="dock_settings", use_container_width=True, help="Settings / Connexion / MFA / RGPD"):
+    st.session_state.mode_vue = "⚙️ Settings"
+    st.rerun()
