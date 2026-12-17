@@ -17,7 +17,8 @@ for k, v in defaults.items():
 if st.session_state.theme == "light":
     st.markdown("""<style>
     #MainMenu, [data-testid="stToolbarActions"], footer {visibility: hidden;}
-    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {background-color: #F8FAFC !important; color: #1E293B !important; padding-bottom: 84px !important;}
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {background-color: #F8FAFC !important; color: #1E293B !important;}
+    .main .block-container {padding-bottom: 96px !important;}
     [data-testid="stSidebar"] {background-color: #FFFFFF !important; border-right: 1px solid #E2E8F0 !important;}
     .stApp p, .stApp span, .stApp label, .stApp h1, .stApp h2, .stApp h3 {color: #1E293B !important;}
     [data-testid="stVerticalBlockBorderWrapper"] {background-color: #FFFFFF !important; border: 1px solid #E2E8F0 !important; border-radius: 16px !important;}
@@ -29,11 +30,17 @@ if st.session_state.theme == "light":
     .plan-pro {border: 1.5px solid #0F766E !important; border-radius: 16px; padding: 16px; background: #F0FDFA;}
     .plan-team {border: 1.5px solid #B45309 !important; border-radius: 16px; padding: 16px; background: #FFFBEB;}
     .slide-card {min-width: 270px; max-width: 280px; scroll-snap-align: start; border: 1px solid #E2E8F0; border-radius: 16px; padding: 16px; background: #FFFFFF;}
+    div[data-testid="stElementContainer"]:has(.dock-anchor) + div[data-testid="stHorizontalBlock"] {
+        position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important;
+        z-index: 9999 !important; padding: 8px 12px !important; backdrop-filter: blur(12px);
+        background: rgba(255, 255, 255, 0.94) !important; border-top: 1px solid #E2E8F0 !important;
+    }
     </style>""", unsafe_allow_html=True)
 else:
     st.markdown("""<style>
     #MainMenu, [data-testid="stToolbarActions"], footer {visibility: hidden;}
-    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {background-color: #0E1117 !important; color: #E2E8F0 !important; padding-bottom: 84px !important;}
+    .stApp, [data-testid="stAppViewContainer"], [data-testid="stHeader"] {background-color: #0E1117 !important; color: #E2E8F0 !important;}
+    .main .block-container {padding-bottom: 96px !important;}
     [data-testid="stSidebar"] {background-color: #151922 !important; border-right: 1px solid #262D3D !important;}
     .stApp p, .stApp span, .stApp label, .stApp h1, .stApp h2, .stApp h3 {color: #E2E8F0 !important;}
     [data-testid="stVerticalBlockBorderWrapper"] {background-color: #151922 !important; border: 1px solid #262D3D !important; border-radius: 16px !important;}
@@ -45,16 +52,14 @@ else:
     .plan-pro {border: 1.5px solid #14B8A6 !important; border-radius: 16px; padding: 16px; background: #112224;}
     .plan-team {border: 1.5px solid #D97706 !important; border-radius: 16px; padding: 16px; background: #221B11;}
     .slide-card {min-width: 270px; max-width: 280px; scroll-snap-align: start; border: 1px solid #262D3D; border-radius: 16px; padding: 16px; background: #151922;}
+    div[data-testid="stElementContainer"]:has(.dock-anchor) + div[data-testid="stHorizontalBlock"] {
+        position: fixed !important; bottom: 0 !important; left: 0 !important; right: 0 !important; width: 100% !important;
+        z-index: 9999 !important; padding: 8px 12px !important; backdrop-filter: blur(12px);
+        background: rgba(14, 17, 23, 0.94) !important; border-top: 1px solid #262D3D !important;
+    }
     </style>""", unsafe_allow_html=True)
 
-st.markdown("""<style>
-.slides-track {display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px;}
-.bottom-dock-marker + div[data-testid="stHorizontalBlock"] {
-    position: fixed; bottom: 0; left: 0; right: 0; z-index: 999;
-    padding: 8px 14px; backdrop-filter: blur(12px);
-    background: rgba(14, 17, 23, 0.92); border-top: 1px solid #262D3D;
-}
-</style>""", unsafe_allow_html=True)
+st.markdown("<style>.slides-track {display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 10px;}</style>", unsafe_allow_html=True)
 
 @st.cache_resource
 def init_supabase() -> Client:
@@ -131,7 +136,7 @@ SITUATIONS = {
     "Négocier une deadline": [
         {"pays": "États-Unis 🇺🇸", "ton": "Direct", "en": "To deliver quality work, I'd suggest pushing this to Friday. Does that work with your timeline?", "fr": "Pour livrer un travail propre, je propose de décaler à vendredi. Ça colle avec ton planning ?", "code": "Justifie toujours le délai par la qualité ou les priorités."},
         {"pays": "Royaume-Uni 🇬🇧", "ton": "Diplomate", "en": "Given the current priorities, it might be a bit tight to wrap this up by Wednesday.", "fr": "Vu les priorités actuelles, ça risque d'être un peu juste de boucler ça pour mercredi.", "code": "Dire 'it might be a bit tight' signifie clairement 'c'est impossible'."},
-        {"pays": "Canada 🇨🇦", "ton": "Diplomate", "en": "Thanks for sending this over. I'd love to give it proper focus—could we aim for Thursday instead?", "fr": "Merci pour l'envoi. J'aimerais m'y consacrer à fond — on peut viser jeudi plutôt ?", "code": "Au Canada, on commence par une note positive."},
+        {"pays": "Canada 🇨🇦", "ton": "Diplomate", "en": "Thanks for sending this over. I'd love to give it proper focus—could we aim for Thursday instead?", "fr": "Merci pour l'envoi. J'aimerais bien m'y consacrer à fond — on peut viser jeudi plutôt ?", "code": "Au Canada, on commence par une note positive."},
     ],
     "Demander une précision en réunion": [
         {"pays": "États-Unis 🇺🇸", "ton": "Direct", "en": "Just to make sure we're aligned, what are the top two priorities here?", "fr": "Pour être sûr qu'on est alignés, quelles sont les deux priorités ici ?", "code": "'Make sure we're aligned' est la formule reine des réunions US."},
@@ -310,7 +315,7 @@ elif vue == "⚙️ Settings":
                 st.session_state.mfa_factors = []
                 st.rerun()
         else:
-            st.caption("Si la confirmation par mail est active dans Supabase, clique sur le lien reçu avant de te connecter.")
+            st.caption("Si la confirmation par mail est active dans Supabase, valide le lien reçu avant de te connecter.")
             sub_in, sub_up, sub_ml = st.tabs(["Se connecter", "Créer un compte", "Lien mail"])
             with sub_in:
                 with st.form("form_login"):
@@ -334,7 +339,7 @@ elif vue == "⚙️ Settings":
                         try:
                             r = supabase.auth.sign_up({"email": em2.strip(), "password": pw2})
                             if r.user:
-                                st.success("Compte créé. Si un mail de confirmation a été envoyé, valide-le puis connecte-toi dans l'onglet 'Se connecter'.")
+                                st.success("Compte créé. Si un mail de confirmation a été envoyé, valide-le puis connecte-toi dans 'Se connecter'.")
                         except Exception as e:
                             st.error(f"Erreur inscription : {e}")
             with sub_ml:
@@ -352,7 +357,20 @@ elif vue == "⚙️ Settings":
             st.info("Connecte-toi d'abord pour gérer la double authentification (MFA TOTP).")
         else:
             rafraichir_mfa()
-            st.caption(f"Facteurs TOTP détectés : **{len(st.session_state.mfa_factors)}**")
+            st.caption(f"Facteurs TOTP enregistrés : **{len(st.session_state.mfa_factors)}**")
+            for f_idx, f_item in enumerate(st.session_state.mfa_factors):
+                fid = getattr(f_item, "id", None) or (f_item.get("id") if isinstance(f_item, dict) else "")
+                fstatus = getattr(f_item, "status", None) or (f_item.get("status") if isinstance(f_item, dict) else "actif")
+                with st.container(border=True):
+                    st.write(f"Facteur TOTP (`{fid[:8] if fid else 'id'}`) • Statut : **{fstatus}**")
+                    if fid and st.button("Retirer ce facteur MFA", key=f"mfa_unenroll_{f_idx}"):
+                        try:
+                            supabase.auth.mfa.unenroll({"factor_id": fid})
+                            rafraichir_mfa()
+                            notifier("Facteur MFA retiré.")
+                            st.rerun()
+                        except Exception as e:
+                            st.error(f"Erreur retrait MFA : {e}")
             if st.button("Activer / Générer un secret TOTP", type="primary", key="mfa_enroll"):
                 try:
                     enr = supabase.auth.mfa.enroll({"factor_type": "totp", "friendly_name": "WorkAbroad"})
@@ -372,6 +390,7 @@ elif vue == "⚙️ Settings":
                         ch = supabase.auth.mfa.challenge({"factor_id": factor_id})
                         supabase.auth.mfa.verify({"factor_id": factor_id, "challenge_id": ch.id, "code": code_6.strip()})
                         st.session_state.pop("mfa_enroll_data", None)
+                        rafraichir_mfa()
                         notifier("MFA activé !")
                         st.rerun()
                     except Exception as e:
@@ -382,6 +401,9 @@ elif vue == "⚙️ Settings":
         st.write("• **Aucune IA tierce :** tes textes ne sont pas envoyés à un modèle d'IA externe.")
         st.write("• **Données collectées :** uniquement ton email (si connecté) et tes favoris enregistrés.")
         st.write("• **Droits d'accès et de suppression :** tu peux exporter tes favoris ou effacer tes données enregistrées à tout moment.")
+        if favoris:
+            export_rgpd = "\n\n---\n\n".join([f"### {f['categorie']}\n{f['contenu']}" for f in favoris])
+            st.download_button("⬇️ Exporter mes données (.txt)", export_rgpd.encode("utf-8"), "workabroad_rgpd_export.txt", "text/plain", key="rgpd_export_btn", use_container_width=True)
         if st.button("🗑️ Supprimer tous mes favoris enregistrés", key="rgpd_delete_all"):
             if st.session_state.user:
                 try:
@@ -392,8 +414,8 @@ elif vue == "⚙️ Settings":
             notifier("Données favoris supprimées.")
             st.rerun()
 
-# --- BARRE DE NAVIGATION FIXÉE EN BAS (STYLE APPLI MOBILE) ---
-st.markdown("<div class='bottom-dock-marker'></div>", unsafe_allow_html=True)
+# --- BARRE DE NAVIGATION FIXÉE EN BAS (MOBILE & PC) ---
+st.markdown("<div class='dock-anchor'></div>", unsafe_allow_html=True)
 d1, d2, d3, d4, d5 = st.columns(5)
 if d1.button("🏠", key="dock_home", use_container_width=True, help="Accueil"):
     st.session_state.mode_vue = "🏠 Accueil"
