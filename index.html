@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="fr" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WorkAbroad — Anglais Pro & Codes Culturels</title>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <style>
+    :root {
+      --bg: #0e1117;
+      --surface: #161b24;
+      --surface-2: #1e2532;
+      --border: #2a3344;
+      --text: #eef2f7;
+      --muted: #94a3b8;
+      --accent-pro: #14b8a6;
+      --accent-team: #d97706;
+      --btn-bg: #eef2f7;
+      --btn-fg: #0e1117;
+    }
+    [data-theme="light"] {
+      --bg: #f6f8fb;
+      --surface: #ffffff;
+      --surface-2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent-pro: #0f766e;
+      --accent-team: #b45309;
+      --btn-bg: #0f172a;
+      --btn-fg: #ffffff;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      padding-bottom: 92px;
+      background-image:
+        radial-gradient(circle at 85% 0%, rgba(20, 184, 166, 0.08), transparent 45%),
+        radial-gradient(circle at 15% 15%, rgba(217, 119, 6, 0.06), transparent 40%);
+      transition: background 0.25s ease, color 0.25s ease;
+    }
+    .app-wrap { max-width: 720px; margin: 0 auto; padding: 18px 16px 24px; }
+    .topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      margin-bottom: 18px; flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 8px; font-weight: 800; font-size: 1.15rem; }
+    .pill {
+      font-size: 0.72rem; font-weight: 600; padding: 4px 10px; border-radius: 999px;
+      background: var(--surface); border: 1px solid var(--border); color: var(--muted);
+    }
+    .controls { display: flex; gap: 8px; align-items: center; }
+    select, input {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 12px; padding: 9px 12px; font-size: 0.9rem; outline: none;
+    }
+    input { width: 100%; }
+    button {
+      cursor: pointer; border-radius: 12px; border: 1px solid var(--border);
+      background: var(--surface); color: var(--text); padding: 9px 14px;
+      font-size: 0.88rem; font-weight: 600; transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    button:active { transform: scale(0.97); }
+    button.primary { background: var(--btn-bg); color: var(--btn-fg); border: none; }
+    .section-title { font-size: 1.35rem; font-weight: 800; margin-bottom: 4px; }
+    .section-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
+
+    /* Slides */
+    .slides-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .slides-track {
+      display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory;
+      scroll-behavior: smooth; padding-bottom: 10px; scrollbar-width: none;
+    }
+    .slides-track::-webkit-scrollbar { display: none; }
+    .slide {
+      min-width: 280px; max-width: 280px; scroll-snap-align: start; flex-shrink: 0;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 18px;
+      padding: 16px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px;
+    }
+    .slide-en { font-size: 1rem; font-weight: 700; line-height: 1.4; }
+    .slide-fr { font-size: 0.85rem; color: var(--muted); line-height: 1.35; }
+
+    /* Cards */
+    .card {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 16px;
+      padding: 15px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px;
+    }
+    .card-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .phrase-en { font-size: 1.02rem; font-weight: 700; line-height: 1.45; }
+    .phrase-fr { font-size: 0.9rem; opacity: 0.92; }
+    .phrase-code { font-size: 0.82rem; color: var(--muted); background: var(--surface-2); padding: 9px 11px; border-radius: 10px; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+
+    /* Plans compacts */
+    .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 8px; }
+    .plan-box { background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; padding: 13px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
+    .plan-box.pro { border-color: var(--accent-pro); }
+    .plan-box.team { border-color: var(--accent-team); }
+    .plan-price { font-size: 1.05rem; font-weight: 800; }
+    .plan-desc { font-size: 0.78rem; color: var(--muted); }
+
+    /* Bottom Dock fixe */
+    .bottom-dock {
+      position: fixed; bottom: 0; left: 0; right: 0; z-index: 999;
+      background: var(--surface); border-top: 1px solid var(--border);
+      backdrop-filter: blur(14px); padding: 8px 12px;
+    }
+    .dock-inner {
+      max-width: 720px; margin: 0 auto;
+      display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px;
+    }
+    .dock-btn {
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
+      gap: 2px; padding: 7px 4px; border-radius: 12px; font-size: 0.72rem;
+      background: transparent; border: 1px solid transparent;
+    }
+    .dock-btn.active { background: var(--surface-2); border-color: var(--border); font-weight: 700; }
+    .dock-btn span.ico { font-size: 1.05rem; }
+
+    .toast {
+      position: fixed; top: 16px; right: 16px; z-index: 1000;
+      background: var(--btn-bg); color: var(--btn-fg); padding: 10px 14px;
+      border-radius: 12px; font-size: 0.85rem; font-weight: 700; display: none;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.25);
+    }
+    .tabs-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tabs-bar button.active-tab { background: var(--btn-bg); color: var(--btn-fg); border: none; }
+    .stack { display: flex; flex-direction: column; gap: 10px; }
+  </style>
+</head>
+<body>
+  <div id="toast" class="toast"></div>
+
+  <div class="app-wrap">
+    <div class="topbar">
+      <div class="brand">
+        <span>🌍 WorkAbroad</span>
+        <span class="pill">BÊTA • 0 € IA</span>
+        <span class="pill" id="planBadge">Starter</span>
+      </div>
+      <div class="controls">
+        <select id="countrySelect" onchange="setCountry(this.value)">
+          <option value="États-Unis 🇺🇸">États-Unis 🇺🇸</option>
+          <option value="Royaume-Uni 🇬🇧">Royaume-Uni 🇬🇧</option>
+          <option value="Australie 🇦🇺">Australie 🇦🇺</option>
+          <option value="Canada 🇨🇦">Canada 🇨🇦</option>
+          <option value="Irlande 🇮🇪">Irlande 🇮🇪</option>
+          <option value="Nouvelle-Zélande 🇳🇿">Nouvelle-Zélande 🇳🇿</option>
+        </select>
+        <button onclick="toggleTheme()" title="Thème">🌓</button>
+      </div>
+    </div>
+
+    <div id="view"></div>
+  </div>
+
+  <nav class="bottom-dock">
+    <div class="dock-inner">
+      <button class="dock-btn active" id="nav-home" onclick="go('home')"><span class="ico">🏠</span><span>Accueil</span></button>
+      <button class="dock-btn" id="nav-phrases" onclick="go('phrases')"><span class="ico">📚</span><span>Phrases</span></button>
+      <button class="dock-btn" id="nav-decoder" onclick="go('decoder')"><span class="ico">🔎</span><span>Décodeur</span></button>
+      <button class="dock-btn" id="nav-plans" onclick="go('plans')"><span class="ico">💎</span><span>Plans</span></button>
+      <button class="dock-btn" id="nav-settings" onclick="go('settings')"><span class="ico">⚙️</span><span>Compte</span></button>
+    </div>
+  </nav>
+
+  <script>
+    const SUPABASE_URL = "TON_SUPABASE_URL";
+    const SUPABASE_ANON_KEY = "TON_SUPABASE_ANON_KEY";
+    let sb = null;
+    try {
+      if (SUPABASE_URL.startsWith("http") && SUPABASE_ANON_KEY.length > 20) {
+        sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+      }
+    } catch (e) {}
+
+    const DATA = {
+      situations: {
+        "Signaler un retard": [
+          { pays: "États-Unis 🇺🇸", ton: "Direct", en: "Heads up, this is running slightly behind schedule. I'll share an updated ETA by EOD.", fr: "Petit point : ça prend un léger retard. Je t'envoie la nouvelle heure estimée avant la fin de journée.", code: "Aux US, on prévient tôt et on donne toujours une nouvelle échéance." },
+          { pays: "Royaume-Uni 🇬🇧", ton: "Diplomate", en: "I'm afraid this may slip slightly. Would you mind if we pushed the review to tomorrow morning?", fr: "Je crains que ça prenne un peu de retard. Ça te va si on décale à demain matin ?", code: "Au UK, on adoucit avec 'I'm afraid' ou 'slightly'." },
+          { pays: "Australie 🇦🇺", ton: "Décontracté", en: "No drama, just flagging we're a bit behind on this one. I'll have it sorted by tomorrow.", fr: "Pas de souci, je signale juste un léger retard. Ce sera réglé demain.", code: "Ton direct et détendu ('no drama', 'sorted')." },
+          { pays: "Canada 🇨🇦", ton: "Diplomate", en: "Thanks for your patience—this is taking a bit longer than expected. I'll update you tomorrow.", fr: "Merci pour ta patience — ça prend un peu plus de temps que prévu.", code: "Commencer par un remerciement est très apprécié." },
+          { pays: "Irlande 🇮🇪", ton: "Chaleureux", en: "Just to let you know, we're a tiny bit behind on this. I'll get it over to you first thing tomorrow.", fr: "Juste pour te dire qu'on est un tout petit peu en retard. Envoi demain matin.", code: "Convivial et clair." },
+          { pays: "Nouvelle-Zélande 🇳🇿", ton: "Décontracté", en: "Sweet as, just flagging a slight delay on my end. Should be ready tomorrow arvo.", fr: "Pas de souci, petit délai de mon côté. Prêt demain après-midi.", code: "'Arvo' = après-midi, 'Sweet as' = pas de souci." }
+        ],
+        "Négocier une deadline": [
+          { pays: "États-Unis 🇺🇸", ton: "Direct", en: "To deliver quality work, I'd suggest pushing this to Friday. Does that work with your timeline?", fr: "Pour livrer un travail propre, je propose de décaler à vendredi. Ça colle ?", code: "Justifie toujours le délai par la qualité ou les priorités." },
+          { pays: "Royaume-Uni 🇬🇧", ton: "Diplomate", en: "Given the current priorities, it might be a bit tight to wrap this up by Wednesday.", fr: "Vu les priorités actuelles, ça risque d'être juste pour mercredi.", code: "'A bit tight' signifie souvent qu'il faut revoir le délai." }
+        ],
+        "Préciser en réunion": [
+          { pays: "États-Unis 🇺🇸", ton: "Direct", en: "Just to make sure we're aligned, what are the top two priorities here?", fr: "Pour être sûr qu'on est alignés, quelles sont les deux priorités ici ?", code: "'Make sure we're aligned' est un classique des réunions US." },
+          { pays: "Royaume-Uni 🇬🇧", ton: "Diplomate", en: "Sorry to jump in, could we just double-check the next steps on that point?", fr: "Désolé d'interrompre, peut-on vérifier les prochaines étapes ?", code: "'Sorry to jump in' permet d'intervenir poliment." }
+        ]
+      },
+      decoder: {
+        "circle back": ["Revenir sur un sujet plus tard.", "Let's circle back on this tomorrow morning."],
+        "bandwidth": ["Temps ou capacité disponible.", "I don't have the bandwidth for this right now."],
+        "eod": ["End Of Day : avant la fin de journée.", "I'll send the file over by EOD."],
+        "loop in": ["Ajouter quelqu'un dans la boucle.", "I'll loop Sarah in so she's aware."],
+        "take this offline": ["En discuter à part après la réunion.", "Let's take this offline after the call."],
+        "arvo": ["Après-midi (Australie / NZ).", "I'll send it through this arvo."],
+        "sweet as": ["Parfait / pas de souci (NZ / Australie).", "Sweet as, thanks for sorting that out!"]
+      }
+    };
+
+    const state = {
+      route: "home",
+      country: "États-Unis 🇺🇸",
+      situation: "Signaler un retard",
+      allCountries: true,
+      query: "",
+      plan: "Starter",
+      user: null,
+      favorites: JSON.parse(localStorage.getItem("wa_favs") || "[]"),
+      settingsTab: "auth",
+      mfaEnroll: null
+    };
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(window._t);
+      window._t = setTimeout(() => { el.style.display = "none"; }, 2200);
+    }
+
+    function toggleTheme() {
+      const html = document.documentElement;
+      html.dataset.theme = html.dataset.theme === "dark" ? "light" : "dark";
+    }
+
+    function setCountry(val) {
+      state.country = val;
+      render();
+    }
+
+    function setPlan(p) {
+      state.plan = p;
+      document.getElementById("planBadge").textContent = p;
+      toast("Plan actif : " + p);
+      render();
+    }
+
+    function go(r) {
+      state.route = r;
+      document.querySelectorAll(".dock-btn").forEach(b => b.classList.remove("active"));
+      const active = document.getElementById("nav-" + r);
+      if (active) active.classList.add("active");
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function copyText(txt) {
+      navigator.clipboard?.writeText(txt);
+      toast("Copié !");
+    }
+
+    async function saveFav(item, sitName) {
+      const entry = { title: `${item.pays} • ${sitName}`, en: item.en, fr: item.fr };
+      state.favorites.unshift(entry);
+      localStorage.setItem("wa_favs", JSON.stringify(state.favorites));
+      if (sb && state.user) {
+        try {
+          await sb.from("carnet").insert({
+            user_id: state.user.id,
+            categorie: entry.title,
+            contenu: `"${entry.en}"\n🇫🇷 ${entry.fr}`
+          });
+        } catch (e) {}
+      }
+      toast("Ajouté aux favoris");
+    }
+
+    function slideBy(dir) {
+      const track = document.getElementById("slidesTrack");
+      if (track) track.scrollBy({ left: dir * 294, behavior: "smooth" });
+    }
+
+    async function doLogin(e) {
+      e.preventDefault();
+      if (!sb) return toast("Configure Supabase URL & KEY");
+      const email = document.getElementById("loginEmail").value.trim();
+      const password = document.getElementById("loginPass").value;
+      const { data, error } = await sb.auth.signInWithPassword({ email, password });
+      if (error) return toast("Erreur : " + error.message);
+      state.user = data.user;
+      toast("Connecté !");
+      render();
+    }
+
+    async function doSignup(e) {
+      e.preventDefault();
+      if (!sb) return toast("Configure Supabase URL & KEY");
+      const email = document.getElementById("signupEmail").value.trim();
+      const password = document.getElementById("signupPass").value;
+      const { error } = await sb.auth.signUp({ email, password });
+      if (error) return toast("Erreur : " + error.message);
+      toast("Compte créé. Vérifie tes emails si requis.");
+    }
+
+    async function doMagic(e) {
+      e.preventDefault();
+      if (!sb) return toast("Configure Supabase URL & KEY");
+      const email = document.getElementById("magicEmail").value.trim();
+      const { error } = await sb.auth.signInWithOtp({ email });
+      if (error) return toast("Erreur : " + error.message);
+      toast("Lien envoyé par email !");
+    }
