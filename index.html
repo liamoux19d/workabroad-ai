@@ -107,9 +107,9 @@
 
     const TEMPLATES = {
       "Annoncer un retard": {
-        "Direct": { en: "Heads up, this is running slightly behind schedule. I'll share an updated ETA by EOD.", fr: "Petit point : ça prend un léger retard. Je t'envoie la nouvelle heure estimée avant la fin de journée.", code: "Donne toujours une nouvelle échéance claire." },
-        "Diplomate": { en: "I'm afraid this may slip slightly. Would you mind if we pushed the review to tomorrow morning?", fr: "Je crains que ça prenne un peu de retard. Ça te va si on décale à demain matin ?", code: "Formulation douce, naturelle au UK et au Canada." },
-        "Décontracté": { en: "No drama, just flagging we're a bit behind on this one. I'll have it sorted by tomorrow.", fr: "Pas de souci, je signale juste un léger retard. Ce sera réglé demain.", code: "Ton fluide, fréquent en Australie et Nouvelle-Zélande." }
+        "Direct": { en: "Heads up, this is running slightly behind schedule. I'll share an updated ETA by EOD.", fr: "Petit point : ça prend un léger retard. Nouvelle heure estimée avant la fin de journée.", code: "Donne toujours une nouvelle échéance claire." },
+        "Diplomate": { en: "I'm afraid this may slip slightly. Would you mind if we pushed the review to tomorrow morning?", fr: "Je crains que ça prenne un peu de retard. On décale à demain matin ?", code: "Formulation douce, naturelle au UK et au Canada." },
+        "Décontracté": { en: "No drama, just flagging we're a bit behind on this one. I'll have it sorted by tomorrow.", fr: "Pas de souci, léger retard. Réglé demain.", code: "Ton fluide, fréquent en Australie et Nouvelle-Zélande." }
       },
       "Relancer un mail": {
         "Direct": { en: "Bumping this to the top of your inbox in case it got buried. Any thoughts?", fr: "Je remonte ce mail en haut de ta boîte au cas où il se serait perdu. T'en penses quoi ?", code: "Direct sans être perçu comme agressif." },
@@ -132,6 +132,10 @@
           { pays: "Canada 🇨🇦", ton: "Diplomate", en: "Thanks for your patience—this is taking a bit longer than expected. I'll update you tomorrow.", fr: "Merci pour ta patience — un peu plus long que prévu.", code: "Remercier avant d'annoncer le décalage." },
           { pays: "Irlande 🇮🇪", ton: "Chaleureux", en: "Just to let you know, we're a tiny bit behind on this. I'll get it over to you first thing tomorrow.", fr: "Juste pour te dire, petit retard. Envoi demain matin.", code: "Convivial et clair." },
           { pays: "Nouvelle-Zélande 🇳🇿", ton: "Décontracté", en: "Sweet as, just flagging a slight delay on my end. Should be ready tomorrow arvo.", fr: "Pas de souci, petit délai. Prêt demain après-midi.", code: "'Arvo' = après-midi, 'Sweet as' = pas de souci." }
+        ],
+        "Négocier une deadline": [
+          { pays: "États-Unis 🇺🇸", ton: "Direct", en: "To deliver quality work, I'd suggest pushing this to Friday. Does that work with your timeline?", fr: "Pour livrer un travail propre, je propose de décaler à vendredi. Ça colle ?", code: "Justifie toujours le délai par la qualité ou les priorités." },
+          { pays: "Royaume-Uni 🇬🇧", ton: "Diplomate", en: "Given the current priorities, it might be a bit tight to wrap this up by Wednesday.", fr: "Vu les priorités actuelles, ça risque d'être juste pour mercredi.", code: "'A bit tight' signifie souvent qu'il faut revoir le délai." }
         ]
       },
       decoder: {
@@ -140,10 +144,11 @@
         "eod": ["End Of Day : avant la fin de journée.", "I'll send the file over by EOD."],
         "loop in": ["Ajouter quelqu'un dans la boucle.", "I'll loop Sarah in so she's aware."],
         "take this offline": ["En discuter à part après la réunion.", "Let's take this offline after the call."],
-        "arvo": ["Après-midi (Australie / NZ).", "I'll send it through this arvo."]
+        "arvo": ["Après-midi (Australie / NZ).", "I'll send it through this arvo."],
+        "sweet as": ["Parfait / pas de souci (NZ / Australie).", "Sweet as, thanks for sorting that out!"]
       }
     };
-const state = {
+  const state = {
       route: "home", country: "États-Unis 🇺🇸", genAction: "Annoncer un retard", genTone: "Direct",
       situation: "Signaler un retard", allCountries: true, query: "", plan: "Starter", user: null,
       favorites: JSON.parse(localStorage.getItem("wa_favs") || "[]"),
@@ -262,6 +267,15 @@ function exportData() {
       state.favorites = []; localStorage.removeItem("wa_favs"); toast("Données effacées"); render();
     }
 
+    function updateDecoderResults() {
+      const box = document.getElementById("decoderResults");
+      if (!box) return;
+      const q = state.query.trim().toLowerCase();
+      const cards = Object.entries(DATA.decoder).filter(([k, [sens]]) => !q || k.includes(q) || sens.toLowerCase().includes(q))
+        .map(([k, [sens, ex]]) => `<div class="card"><div class="card-meta"><span class="pill">${k}</span></div><div class="phrase-fr">${sens}</div><div class="phrase-code">Exemple : <em>"${ex}"</em></div><div class="row-actions"><button onclick="copyText(${JSON.stringify(ex)})">Copier</button></div></div>`).join("");
+      box.innerHTML = cards || '<div class="card">Aucun résultat.</div>';
+    }
+
     function render() {
       const v = document.getElementById("view");
       if (state.needsMfaChallenge && state.mfaFactors.length) {
@@ -285,10 +299,8 @@ function exportData() {
         const cards = list.map(item => `<div class="card"><div class="card-meta"><span class="pill">${item.pays} • ${item.ton}</span></div><div class="phrase-en">"${item.en}"</div><div class="phrase-fr">🇫🇷 ${item.fr}</div><div class="phrase-code">💡 ${item.code}</div><div class="row-actions"><button class="primary" onclick="copyText(${JSON.stringify(item.en)})">Copier</button><button onclick="saveFav(${JSON.stringify(item)}, ${JSON.stringify(state.situation)})">⭐ Favori</button></div></div>`).join("");
         v.innerHTML = `<div class="section-title">Phrases</div><div class="controls" style="margin-bottom:12px;"><select onchange="state.situation=this.value; render();">${sitOptions}</select><button onclick="state.allCountries=!state.allCountries; render();">${state.allCountries ? "Tous les pays (6)" : "Pays actif"}</button></div>${cards}`;
       } else if (state.route === "decoder") {
-        const q = state.query.trim().toLowerCase();
-        const cards = Object.entries(DATA.decoder).filter(([k, [sens]]) => !q || k.includes(q) || sens.toLowerCase().includes(q))
-          .map(([k, [sens, ex]]) => `<div class="card"><div class="card-meta"><span class="pill">${k}</span></div><div class="phrase-fr">${sens}</div><div class="phrase-code">Exemple : <em>"${ex}"</em></div><div class="row-actions"><button onclick="copyText(${JSON.stringify(ex)})">Copier</button></div></div>`).join("");
-        v.innerHTML = `<div class="section-title">Décodeur Pro</div><input placeholder="Rechercher (circle back, bandwidth, EOD, arvo)..." value="${state.query}" oninput="state.query=this.value; render();" style="margin-bottom:14px;" />${cards || '<div class="card">Aucun résultat.</div>'}`;
+        v.innerHTML = `<div class="section-title">Décodeur Pro</div><input id="decoderInput" placeholder="Rechercher (circle back, bandwidth, EOD, arvo)..." value="${state.query}" oninput="state.query=this.value; updateDecoderResults();" style="margin-bottom:14px;" /><div id="decoderResults"></div>`;
+        updateDecoderResults();
       } else if (state.route === "favs") {
         const cards = state.favorites.map((f, i) => `<div class="card"><div class="card-meta"><span class="pill">${f.title}</span></div><div class="phrase-en">${f.en}</div>${f.fr ? `<div class="phrase-fr">🇫🇷 ${f.fr}</div>` : ""}<div class="row-actions"><button class="primary" onclick="copyText(${JSON.stringify(f.en)})">Copier</button><button onclick="removeFav(${i})">Retirer</button></div></div>`).join("");
         v.innerHTML = `<div class="section-title">Favoris</div><div class="section-sub">${state.favorites.length} phrase(s) enregistrée(s).</div>${cards || '<div class="card">Aucun favori.</div>'}`;
