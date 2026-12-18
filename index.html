@@ -53,6 +53,7 @@
     .plan-box.team { border-color: var(--accent-team); }
     .plan-price { font-size: 1.05rem; font-weight: 800; }
     .plan-desc { font-size: 0.78rem; color: var(--muted); }
+    .qr-box { background: #fff; padding: 12px; border-radius: 14px; display: inline-block; width: fit-content; }
     .bottom-dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 999; background: var(--surface); border-top: 1px solid var(--border); backdrop-filter: blur(14px); padding: 8px 10px; }
     .dock-inner { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
     .dock-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 7px 2px; border-radius: 12px; font-size: 0.68rem; background: transparent; border: 1px solid transparent; }
@@ -99,44 +100,38 @@
   <script>
     const SUPABASE_URL = "TON_SUPABASE_URL";
     const SUPABASE_ANON_KEY = "TON_SUPABASE_ANON_KEY";
+    const STRIPE_PRO_URL = "";   // Colle ton lien https://buy.stripe.com/...
+    const STRIPE_TEAM_URL = "";  // Colle ton lien https://buy.stripe.com/...
     let sb = null;
     try { if (SUPABASE_URL.startsWith("http") && SUPABASE_ANON_KEY.length > 20) sb = supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY); } catch (e) {}
 
     const TEMPLATES = {
       "Annoncer un retard": {
-        "Direct": { en: "Heads up, this is running slightly behind schedule. I'll share an updated ETA by EOD.", fr: "Petit point : ça prend un léger retard. Je t'envoie la nouvelle heure estimée avant la fin de journée.", code: "Donne toujours une nouvelle échéance claire au lieu de juste t'excuser." },
-        "Diplomate": { en: "I'm afraid this may slip slightly. Would you mind if we pushed the review to tomorrow morning?", fr: "Je crains que ça prenne un peu de retard. Ça te va si on décale à demain matin ?", code: "Formulation douce et respectueuse, très naturelle au Royaume-Uni et au Canada." },
-        "Décontracté": { en: "No drama, just flagging we're a bit behind on this one. I'll have it sorted by tomorrow.", fr: "Pas de souci, je signale juste un léger retard. Ce sera réglé demain.", code: "Ton fluide et rassurant, fréquent en Australie et en Nouvelle-Zélande." }
+        "Direct": { en: "Heads up, this is running slightly behind schedule. I'll share an updated ETA by EOD.", fr: "Petit point : ça prend un léger retard. Je t'envoie la nouvelle heure estimée avant la fin de journée.", code: "Donne toujours une nouvelle échéance claire." },
+        "Diplomate": { en: "I'm afraid this may slip slightly. Would you mind if we pushed the review to tomorrow morning?", fr: "Je crains que ça prenne un peu de retard. Ça te va si on décale à demain matin ?", code: "Formulation douce, naturelle au UK et au Canada." },
+        "Décontracté": { en: "No drama, just flagging we're a bit behind on this one. I'll have it sorted by tomorrow.", fr: "Pas de souci, je signale juste un léger retard. Ce sera réglé demain.", code: "Ton fluide, fréquent en Australie et Nouvelle-Zélande." }
       },
       "Relancer un mail": {
-        "Direct": { en: "Bumping this to the top of your inbox in case it got buried. Any thoughts?", fr: "Je remonte ce mail en haut de ta boîte au cas où il se serait perdu. T'en penses quoi ?", code: "Direct mais jamais perçu comme agressif dans un cadre pro anglophone." },
-        "Diplomate": { en: "Just checking in gently on my previous email whenever you have a moment.", fr: "Je prends juste des nouvelles de mon mail précédent quand tu as un moment.", code: "Zéro pression directe, laisse la main à l'autre personne." },
-        "Décontracté": { en: "Hey, just circling back on this one whenever you get a spare minute!", fr: "Salut, je reviens juste là-dessus quand tu as une minute !", code: "Idéal sur Slack, Teams ou avec un collègue proche." }
+        "Direct": { en: "Bumping this to the top of your inbox in case it got buried. Any thoughts?", fr: "Je remonte ce mail en haut de ta boîte au cas où il se serait perdu. T'en penses quoi ?", code: "Direct sans être perçu comme agressif." },
+        "Diplomate": { en: "Just checking in gently on my previous email whenever you have a moment.", fr: "Je prends juste des nouvelles de mon mail précédent quand tu as un moment.", code: "Zéro pression directe." },
+        "Décontracté": { en: "Hey, just circling back on this one whenever you get a spare minute!", fr: "Salut, je reviens juste là-dessus quand tu as une minute !", code: "Idéal sur Slack ou Teams." }
       },
       "Refuser poliment": {
-        "Direct": { en: "I don't have the bandwidth for this right now. Can we revisit it next week?", fr: "Je n'ai pas la capacité pour ça maintenant. On peut le reprendre la semaine prochaine ?", code: "Clair sur ta disponibilité et propose une alternative concrète." },
-        "Diplomate": { en: "Given current priorities, it might be a bit tight to take this on right now.", fr: "Vu les priorités actuelles, ça risque d'être un peu juste de prendre ça maintenant.", code: "Formulation nuancée pour dire que ça ne passe pas dans le planning." },
-        "Décontracté": { en: "Swamped this week! Could we push this to next week so it gets proper focus?", fr: "Débordé cette semaine ! On peut décaler à la semaine prochaine pour bien le faire ?", code: "Très naturel en équipe agile ou startup." }
+        "Direct": { en: "I don't have the bandwidth for this right now. Can we revisit it next week?", fr: "Je n'ai pas la capacité pour ça maintenant. On peut le reprendre la semaine prochaine ?", code: "Clair sur ta disponibilité + alternative." },
+        "Diplomate": { en: "Given current priorities, it might be a bit tight to take this on right now.", fr: "Vu les priorités actuelles, ça risque d'être un peu juste maintenant.", code: "Formulation nuancée pour dire non." },
+        "Décontracté": { en: "Swamped this week! Could we push this to next week so it gets proper focus?", fr: "Débordé cette semaine ! On peut décaler à la semaine prochaine ?", code: "Très naturel en équipe agile." }
       }
     };
 
     const DATA = {
       situations: {
         "Signaler un retard": [
-          { pays: "États-Unis 🇺🇸", ton: "Direct", en: "Heads up, this is running slightly behind schedule. I'll share an updated ETA by EOD.", fr: "Petit point : ça prend un léger retard. Je t'envoie la nouvelle heure estimée avant la fin de journée.", code: "Aux US, on prévient tôt et on donne toujours une nouvelle échéance." },
-          { pays: "Royaume-Uni 🇬🇧", ton: "Diplomate", en: "I'm afraid this may slip slightly. Would you mind if we pushed the review to tomorrow morning?", fr: "Je crains que ça prenne un peu de retard. Ça te va si on décale à demain matin ?", code: "Au UK, on adoucit avec 'I'm afraid' ou 'slightly'." },
-          { pays: "Australie 🇦🇺", ton: "Décontracté", en: "No drama, just flagging we're a bit behind on this one. I'll have it sorted by tomorrow.", fr: "Pas de souci, je signale juste un léger retard. Ce sera réglé demain.", code: "Ton direct et détendu ('no drama', 'sorted')." },
-          { pays: "Canada 🇨🇦", ton: "Diplomate", en: "Thanks for your patience—this is taking a bit longer than expected. I'll update you tomorrow.", fr: "Merci pour ta patience — ça prend un peu plus de temps que prévu.", code: "Commencer par un remerciement est très apprécié." },
-          { pays: "Irlande 🇮🇪", ton: "Chaleureux", en: "Just to let you know, we're a tiny bit behind on this. I'll get it over to you first thing tomorrow.", fr: "Juste pour te dire qu'on est un tout petit peu en retard. Envoi demain matin.", code: "Convivial et clair." },
-          { pays: "Nouvelle-Zélande 🇳🇿", ton: "Décontracté", en: "Sweet as, just flagging a slight delay on my end. Should be ready tomorrow arvo.", fr: "Pas de souci, petit délai de mon côté. Prêt demain après-midi.", code: "'Arvo' = après-midi, 'Sweet as' = pas de souci." }
-        ],
-        "Négocier une deadline": [
-          { pays: "États-Unis 🇺🇸", ton: "Direct", en: "To deliver quality work, I'd suggest pushing this to Friday. Does that work with your timeline?", fr: "Pour livrer un travail propre, je propose de décaler à vendredi. Ça colle ?", code: "Justifie toujours le délai par la qualité ou les priorités." },
-          { pays: "Royaume-Uni 🇬🇧", ton: "Diplomate", en: "Given the current priorities, it might be a bit tight to wrap this up by Wednesday.", fr: "Vu les priorités actuelles, ça risque d'être juste pour mercredi.", code: "'A bit tight' signifie souvent qu'il faut revoir le délai." }
-        ],
-        "Préciser en réunion": [
-          { pays: "États-Unis 🇺🇸", ton: "Direct", en: "Just to make sure we're aligned, what are the top two priorities here?", fr: "Pour être sûr qu'on est alignés, quelles sont les deux priorités ici ?", code: "'Make sure we're aligned' est un classique des réunions US." },
-          { pays: "Royaume-Uni 🇬🇧", ton: "Diplomate", en: "Sorry to jump in, could we just double-check the next steps on that point?", fr: "Désolé d'interrompre, peut-on vérifier les prochaines étapes ?", code: "'Sorry to jump in' permet d'intervenir poliment." }
+          { pays: "États-Unis 🇺🇸", ton: "Direct", en: "Heads up, this is running slightly behind schedule. I'll share an updated ETA by EOD.", fr: "Petit point : ça prend un léger retard. Nouvelle heure estimée avant la fin de journée.", code: "Aux US, on prévient tôt avec une nouvelle échéance." },
+          { pays: "Royaume-Uni 🇬🇧", ton: "Diplomate", en: "I'm afraid this may slip slightly. Would you mind if we pushed the review to tomorrow morning?", fr: "Je crains que ça prenne un peu de retard. On décale à demain matin ?", code: "Au UK, on adoucit avec 'I'm afraid'." },
+          { pays: "Australie 🇦🇺", ton: "Décontracté", en: "No drama, just flagging we're a bit behind on this one. I'll have it sorted by tomorrow.", fr: "Pas de souci, léger retard. Réglé demain.", code: "Ton direct et détendu ('no drama', 'sorted')." },
+          { pays: "Canada 🇨🇦", ton: "Diplomate", en: "Thanks for your patience—this is taking a bit longer than expected. I'll update you tomorrow.", fr: "Merci pour ta patience — un peu plus long que prévu.", code: "Remercier avant d'annoncer le décalage." },
+          { pays: "Irlande 🇮🇪", ton: "Chaleureux", en: "Just to let you know, we're a tiny bit behind on this. I'll get it over to you first thing tomorrow.", fr: "Juste pour te dire, petit retard. Envoi demain matin.", code: "Convivial et clair." },
+          { pays: "Nouvelle-Zélande 🇳🇿", ton: "Décontracté", en: "Sweet as, just flagging a slight delay on my end. Should be ready tomorrow arvo.", fr: "Pas de souci, petit délai. Prêt demain après-midi.", code: "'Arvo' = après-midi, 'Sweet as' = pas de souci." }
         ]
       },
       decoder: {
@@ -145,24 +140,26 @@
         "eod": ["End Of Day : avant la fin de journée.", "I'll send the file over by EOD."],
         "loop in": ["Ajouter quelqu'un dans la boucle.", "I'll loop Sarah in so she's aware."],
         "take this offline": ["En discuter à part après la réunion.", "Let's take this offline after the call."],
-        "arvo": ["Après-midi (Australie / NZ).", "I'll send it through this arvo."],
-        "sweet as": ["Parfait / pas de souci (NZ / Australie).", "Sweet as, thanks for sorting that out!"]
+        "arvo": ["Après-midi (Australie / NZ).", "I'll send it through this arvo."]
       }
     };
 const state = {
       route: "home", country: "États-Unis 🇺🇸", genAction: "Annoncer un retard", genTone: "Direct",
       situation: "Signaler un retard", allCountries: true, query: "", plan: "Starter", user: null,
       favorites: JSON.parse(localStorage.getItem("wa_favs") || "[]"),
-      settingsTab: "auth", mfaEnroll: null
+      settingsTab: "auth", mfaEnroll: null, mfaFactors: [], needsMfaChallenge: false
     };
     function toast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg; el.style.display = "block";
-      clearTimeout(window._t); window._t = setTimeout(() => { el.style.display = "none"; }, 2200);
+      clearTimeout(window._t); window._t = setTimeout(() => { el.style.display = "none"; }, 2400);
     }
     function toggleTheme() { const h = document.documentElement; h.dataset.theme = h.dataset.theme === "dark" ? "light" : "dark"; }
     function setCountry(val) { state.country = val; render(); }
-    function setPlan(p) { state.plan = p; document.getElementById("planBadge").textContent = p; toast("Plan actif : " + p); render(); }
+    function setPlan(p, url) {
+      if (url && url.startsWith("http")) { window.open(url, "_blank"); return; }
+      state.plan = p; document.getElementById("planBadge").textContent = p; toast("Plan actif : " + p); render();
+    }
     function go(r) {
       state.route = r;
       document.querySelectorAll(".dock-btn").forEach(b => b.classList.remove("active"));
@@ -170,26 +167,53 @@ const state = {
       render(); window.scrollTo({ top: 0, behavior: "smooth" });
     }
     function copyText(txt) { navigator.clipboard?.writeText(txt); toast("Copié !"); }
+    function slideBy(dir) { const t = document.getElementById("slidesTrack"); if (t) t.scrollBy({ left: dir * 284, behavior: "smooth" }); }
+
+    async function loadUserData() {
+      if (!sb || !state.user) return;
+      try {
+        const { data: prof } = await sb.from("profiles").select("plan").eq("id", state.user.id).maybeSingle();
+        if (prof?.plan) {
+          state.plan = prof.plan === "pro" ? "Expat Pro" : (prof.plan === "team" ? "Team" : "Starter");
+          document.getElementById("planBadge").textContent = state.plan;
+        }
+        const { data: favs } = await sb.from("carnet").select("id,categorie,contenu").eq("user_id", state.user.id).order("id", { ascending: false });
+        if (favs && favs.length) {
+          state.favorites = favs.map(f => ({ id: f.id, title: f.categorie, en: f.contenu, fr: "" }));
+          localStorage.setItem("wa_favs", JSON.stringify(state.favorites));
+        }
+        const { data: mfaList } = await sb.auth.mfa.listFactors();
+        state.mfaFactors = mfaList?.totp || [];
+        const { data: aal } = await sb.auth.mfa.getAuthenticatorAssuranceLevel();
+        state.needsMfaChallenge = !!(aal && aal.nextLevel === "aal2" && aal.currentLevel !== "aal2");
+      } catch (e) {}
+      render();
+    }
+
     async function saveFav(item, sitName) {
       const entry = { title: `${item.pays || state.country} • ${sitName}`, en: item.en, fr: item.fr };
       state.favorites.unshift(entry);
       localStorage.setItem("wa_favs", JSON.stringify(state.favorites));
       if (sb && state.user) {
-        try { await sb.from("carnet").insert({ user_id: state.user.id, categorie: entry.title, contenu: `"${entry.en}"\n🇫🇷 ${entry.fr}` }); } catch (e) {}
+        try { await sb.from("carnet").insert({ user_id: state.user.id, categorie: entry.title, contenu: `${entry.en}\n${entry.fr}` }); } catch (e) {}
       }
       toast("Ajouté aux favoris");
     }
-    function removeFav(idx) {
+    async function removeFav(idx) {
+      const item = state.favorites[idx];
+      if (sb && state.user && item?.id) {
+        try { await sb.from("carnet").delete().eq("id", item.id); } catch (e) {}
+      }
       state.favorites.splice(idx, 1);
       localStorage.setItem("wa_favs", JSON.stringify(state.favorites));
       toast("Retiré des favoris"); render();
     }
-    function slideBy(dir) { const t = document.getElementById("slidesTrack"); if (t) t.scrollBy({ left: dir * 284, behavior: "smooth" }); }
+
     async function doLogin(e) {
       e.preventDefault(); if (!sb) return toast("Configure Supabase URL & KEY");
       const { data, error } = await sb.auth.signInWithPassword({ email: document.getElementById("loginEmail").value.trim(), password: document.getElementById("loginPass").value });
       if (error) return toast("Erreur : " + error.message);
-      state.user = data.user; toast("Connecté !"); render();
+      state.user = data.user; await loadUserData(); toast("Connecté !");
     }
     async function doSignup(e) {
       e.preventDefault(); if (!sb) return toast("Configure Supabase URL & KEY");
@@ -199,26 +223,33 @@ const state = {
     }
     async function doMagic(e) {
       e.preventDefault(); if (!sb) return toast("Configure Supabase URL & KEY");
-      const { error } = await sb.auth.signInWithOtp({ email: document.getElementById("magicEmail").value.trim() });
+      const { error } = await sb.auth.signInWithOtp({ email: document.getElementById("magicEmail").value.trim(), options: { emailRedirectTo: window.location.origin + window.location.pathname } });
       if (error) return toast("Erreur : " + error.message);
       toast("Lien envoyé par email !");
     }
-    async function doLogout() { if (sb) await sb.auth.signOut(); state.user = null; state.mfaEnroll = null; toast("Déconnecté"); render(); }
+    async function doLogout() { if (sb) await sb.auth.signOut(); state.user = null; state.mfaEnroll = null; state.mfaFactors = []; state.needsMfaChallenge = false; toast("Déconnecté"); render(); }
+
     async function enrollMfa() {
       if (!sb || !state.user) return toast("Connecte-toi d'abord");
       const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "WorkAbroad" });
       if (error) return toast("MFA : " + error.message);
       state.mfaEnroll = data; render();
     }
-    async function verifyMfa() {
+    async function verifyMfa(factorIdOverride) {
       const code = document.getElementById("mfaCode")?.value.trim();
-      if (!sb || !state.mfaEnroll || !code) return;
-      const fid = state.mfaEnroll.id;
+      const fid = factorIdOverride || state.mfaEnroll?.id;
+      if (!sb || !fid || !code) return;
       const { data: ch, error: e1 } = await sb.auth.mfa.challenge({ factorId: fid });
       if (e1) return toast("Erreur : " + e1.message);
       const { error: e2 } = await sb.auth.mfa.verify({ factorId: fid, challengeId: ch.id, code });
       if (e2) return toast("Code invalide");
-      state.mfaEnroll = null; toast("MFA activé !"); render();
+      state.mfaEnroll = null; state.needsMfaChallenge = false; await loadUserData(); toast("MFA vérifié !");
+    }
+    async function unenrollMfa(fid) {
+      if (!sb || !fid) return;
+      const { error } = await sb.auth.mfa.unenroll({ factorId: fid });
+      if (error) return toast("Erreur : " + error.message);
+      await loadUserData(); toast("Facteur MFA retiré");
     }
 function exportData() {
       const blob = new Blob([JSON.stringify(state.favorites, null, 2)], { type: "application/json" });
@@ -226,74 +257,67 @@ function exportData() {
       a.href = url; a.download = "workabroad-rgpd-export.json"; a.click(); URL.revokeObjectURL(url);
       toast("Export RGPD téléchargé");
     }
-    function deleteAllData() { state.favorites = []; localStorage.removeItem("wa_favs"); toast("Données locales effacées"); render(); }
+    async function deleteAllData() {
+      if (sb && state.user) { try { await sb.from("carnet").delete().eq("user_id", state.user.id); } catch (e) {} }
+      state.favorites = []; localStorage.removeItem("wa_favs"); toast("Données effacées"); render();
+    }
 
     function render() {
       const v = document.getElementById("view");
+      if (state.needsMfaChallenge && state.mfaFactors.length) {
+        const fid = state.mfaFactors[0].id;
+        v.innerHTML = `<div class="card stack"><div class="section-title">Vérification MFA (2FA)</div><div class="phrase-fr">Saisis le code à 6 chiffres de ton application d'authentification.</div><input id="mfaCode" placeholder="123456" /><button class="primary" onclick="verifyMfa('${fid}')">Valider</button><button onclick="doLogout()">Annuler / Déconnexion</button></div>`;
+        return;
+      }
       if (state.route === "home") {
         const actions = Object.keys(TEMPLATES).map(a => `<option value="${a}" ${a === state.genAction ? "selected" : ""}>${a}</option>`).join("");
         const tones = Object.keys(TEMPLATES[state.genAction] || TEMPLATES["Annoncer un retard"]).map(t => `<option value="${t}" ${t === state.genTone ? "selected" : ""}>${t}</option>`).join("");
         const tpl = (TEMPLATES[state.genAction] && TEMPLATES[state.genAction][state.genTone]) || TEMPLATES["Annoncer un retard"]["Direct"];
-
         const slides = Object.entries(DATA.situations).map(([sit, arr]) => {
           const item = arr.find(x => x.pays === state.country) || arr[0];
           return `<div class="slide"><div><div class="pill">${sit} • ${item.pays}</div><div class="slide-en" style="margin-top:8px;">"${item.en}"</div><div class="slide-fr" style="margin-top:6px;">${item.fr}</div></div><div class="row-actions"><button onclick="copyText(${JSON.stringify(item.en)})">Copier</button><button onclick="saveFav(${JSON.stringify(item)}, ${JSON.stringify(sit)})">⭐</button></div></div>`;
         }).join("");
-
-        v.innerHTML = `
-          <div class="section-title">Message Express</div>
-          <div class="section-sub">Choisis ton intention et ton ton pour obtenir une phrase prête à envoyer.</div>
-          <div class="card">
-            <div class="controls">
-              <select onchange="state.genAction=this.value; render();">${actions}</select>
-              <select onchange="state.genTone=this.value; render();">${tones}</select>
-              <span class="pill">${state.country}</span>
-            </div>
-            <div class="phrase-en">"${tpl.en}"</div>
-            <div class="phrase-fr">🇫🇷 ${tpl.fr}</div>
-            <div class="phrase-code">💡 ${tpl.code}</div>
-            <div class="row-actions">
-              <button class="primary" onclick="copyText(${JSON.stringify(tpl.en)})">Copier le message</button>
-              <button onclick="saveFav(${JSON.stringify(tpl)}, ${JSON.stringify(state.genAction)})">⭐ Sauvegarder</button>
-            </div>
-          </div>
-          <div class="slides-header">
-            <span class="section-title" style="font-size:1.05rem; margin:0;">Fiches Terrain • ${state.country}</span>
-            <div class="controls"><button onclick="slideBy(-1)">‹</button><button onclick="slideBy(1)">›</button></div>
-          </div>
-          <div class="slides-track" id="slidesTrack">${slides}</div>`;
+        v.innerHTML = `<div class="section-title">Message Express</div><div class="section-sub">Choisis ton intention et ton ton pour une phrase prête à envoyer.</div><div class="card"><div class="controls"><select onchange="state.genAction=this.value; render();">${actions}</select><select onchange="state.genTone=this.value; render();">${tones}</select><span class="pill">${state.country}</span></div><div class="phrase-en">"${tpl.en}"</div><div class="phrase-fr">🇫🇷 ${tpl.fr}</div><div class="phrase-code">💡 ${tpl.code}</div><div class="row-actions"><button class="primary" onclick="copyText(${JSON.stringify(tpl.en)})">Copier</button><button onclick="saveFav(${JSON.stringify(tpl)}, ${JSON.stringify(state.genAction)})">⭐ Sauvegarder</button></div></div><div class="slides-header"><span class="section-title" style="font-size:1.05rem; margin:0;">Fiches Terrain • ${state.country}</span><div class="controls"><button onclick="slideBy(-1)">‹</button><button onclick="slideBy(1)">›</button></div></div><div class="slides-track" id="slidesTrack">${slides}</div>`;
       } else if (state.route === "phrases") {
         const sitOptions = Object.keys(DATA.situations).map(s => `<option value="${s}" ${s === state.situation ? "selected" : ""}>${s}</option>`).join("");
         let list = DATA.situations[state.situation] || [];
         if (!state.allCountries) list = list.filter(x => x.pays === state.country);
         const cards = list.map(item => `<div class="card"><div class="card-meta"><span class="pill">${item.pays} • ${item.ton}</span></div><div class="phrase-en">"${item.en}"</div><div class="phrase-fr">🇫🇷 ${item.fr}</div><div class="phrase-code">💡 ${item.code}</div><div class="row-actions"><button class="primary" onclick="copyText(${JSON.stringify(item.en)})">Copier</button><button onclick="saveFav(${JSON.stringify(item)}, ${JSON.stringify(state.situation)})">⭐ Favori</button></div></div>`).join("");
-        v.innerHTML = `<div class="section-title">Phrases prêtes à l'emploi</div><div class="section-sub">Sélectionne une situation et filtre par pays.</div><div class="controls" style="margin-bottom:12px;"><select onchange="state.situation=this.value; render();">${sitOptions}</select><button onclick="state.allCountries=!state.allCountries; render();">${state.allCountries ? "Tous les pays (6)" : "Pays actif uniquement"}</button></div>${cards || '<div class="card">Aucune fiche pour ce filtre.</div>'}`;
+        v.innerHTML = `<div class="section-title">Phrases</div><div class="controls" style="margin-bottom:12px;"><select onchange="state.situation=this.value; render();">${sitOptions}</select><button onclick="state.allCountries=!state.allCountries; render();">${state.allCountries ? "Tous les pays (6)" : "Pays actif"}</button></div>${cards}`;
       } else if (state.route === "decoder") {
         const q = state.query.trim().toLowerCase();
         const cards = Object.entries(DATA.decoder).filter(([k, [sens]]) => !q || k.includes(q) || sens.toLowerCase().includes(q))
-          .map(([k, [sens, ex]]) => `<div class="card"><div class="card-meta"><span class="pill">${k}</span></div><div class="phrase-fr">${sens}</div><div class="phrase-code">Exemple : <em>"${ex}"</em></div><div class="row-actions"><button onclick="copyText(${JSON.stringify(ex)})">Copier l'exemple</button></div></div>`).join("");
-        v.innerHTML = `<div class="section-title">Décodeur Pro</div><div class="section-sub">Comprends les expressions entendues en réunion ou sur Slack/Teams.</div><input placeholder="Rechercher (ex: circle back, bandwidth, EOD, arvo)..." value="${state.query}" oninput="state.query=this.value; render();" style="margin-bottom:14px;" />${cards || '<div class="card">Aucun résultat.</div>'}`;
+          .map(([k, [sens, ex]]) => `<div class="card"><div class="card-meta"><span class="pill">${k}</span></div><div class="phrase-fr">${sens}</div><div class="phrase-code">Exemple : <em>"${ex}"</em></div><div class="row-actions"><button onclick="copyText(${JSON.stringify(ex)})">Copier</button></div></div>`).join("");
+        v.innerHTML = `<div class="section-title">Décodeur Pro</div><input placeholder="Rechercher (circle back, bandwidth, EOD, arvo)..." value="${state.query}" oninput="state.query=this.value; render();" style="margin-bottom:14px;" />${cards || '<div class="card">Aucun résultat.</div>'}`;
       } else if (state.route === "favs") {
-        const cards = state.favorites.map((f, i) => `<div class="card"><div class="card-meta"><span class="pill">${f.title}</span></div><div class="phrase-en">"${f.en}"</div><div class="phrase-fr">🇫🇷 ${f.fr}</div><div class="row-actions"><button class="primary" onclick="copyText(${JSON.stringify(f.en)})">Copier</button><button onclick="removeFav(${i})">Retirer</button></div></div>`).join("");
-        v.innerHTML = `<div class="section-title">Favoris</div><div class="section-sub">${state.favorites.length} phrase(s) enregistrée(s).</div>${cards || '<div class="card">Aucune phrase enregistrée pour l\'instant.</div>'}`;
+        const cards = state.favorites.map((f, i) => `<div class="card"><div class="card-meta"><span class="pill">${f.title}</span></div><div class="phrase-en">${f.en}</div>${f.fr ? `<div class="phrase-fr">🇫🇷 ${f.fr}</div>` : ""}<div class="row-actions"><button class="primary" onclick="copyText(${JSON.stringify(f.en)})">Copier</button><button onclick="removeFav(${i})">Retirer</button></div></div>`).join("");
+        v.innerHTML = `<div class="section-title">Favoris</div><div class="section-sub">${state.favorites.length} phrase(s) enregistrée(s).</div>${cards || '<div class="card">Aucun favori.</div>'}`;
       } else if (state.route === "plans") {
-        v.innerHTML = `<div class="section-title">Abonnements</div><div class="section-sub">Plan actif : <strong>${state.plan}</strong></div><div class="plans-grid"><div class="plan-box"><div><div class="pill">Starter</div><div class="plan-price" style="margin-top:6px;">0 € / mois</div><div class="plan-desc" style="margin-top:4px;">6 pays, générateur, phrases et décodeur.</div></div><button onclick="setPlan('Starter')">Choisir Starter</button></div><div class="plan-box pro"><div><div class="pill">Expat Pro</div><div class="plan-price" style="margin-top:6px;">9,90 € / mois</div><div class="plan-desc" style="margin-top:4px;">Favoris synchronisés, export & codes détaillés.</div></div><button class="primary" onclick="setPlan('Expat Pro')">Activer Pro</button></div><div class="plan-box team"><div><div class="pill">Team</div><div class="plan-price" style="margin-top:6px;">29 € / mois</div><div class="plan-desc" style="margin-top:4px;">Tout Expat Pro + usage équipe & fiches dédiées.</div></div><button onclick="setPlan('Team')">Activer Team</button></div></div>`;
+        v.innerHTML = `<div class="section-title">Abonnements</div><div class="section-sub">Plan actif : <strong>${state.plan}</strong></div><div class="plans-grid"><div class="plan-box"><div><div class="pill">Starter</div><div class="plan-price" style="margin-top:6px;">0 € / mois</div><div class="plan-desc" style="margin-top:4px;">6 pays, générateur & décodeur.</div></div><button onclick="setPlan('Starter','')">Choisir Starter</button></div><div class="plan-box pro"><div><div class="pill">Expat Pro</div><div class="plan-price" style="margin-top:6px;">9,90 € / mois</div><div class="plan-desc" style="margin-top:4px;">Favoris cloud, export & guides complets.</div></div><button class="primary" onclick="setPlan('Expat Pro', STRIPE_PRO_URL)">Activer Pro</button></div><div class="plan-box team"><div><div class="pill">Team</div><div class="plan-price" style="margin-top:6px;">29 € / mois</div><div class="plan-desc" style="margin-top:4px;">Tout Pro + usage équipe.</div></div><button onclick="setPlan('Team', STRIPE_TEAM_URL)">Activer Team</button></div></div>`;
       } else if (state.route === "settings") {
         const t = state.settingsTab;
         let body = "";
         if (t === "auth") {
           body = state.user ? `<div class="card"><div>Connecté : <strong>${state.user.email}</strong></div><div class="row-actions"><button onclick="doLogout()">Déconnexion</button></div></div>` :
-            `<div class="card"><form class="stack" onsubmit="doLogin(event)"><strong>Connexion</strong><input id="loginEmail" type="email" placeholder="Email" required /><input id="loginPass" type="password" placeholder="Mot de passe" required /><button class="primary" type="submit">Se connecter</button></form></div><div class="card"><form class="stack" onsubmit="doSignup(event)"><strong>Créer un compte</strong><input id="signupEmail" type="email" placeholder="Email" required /><input id="signupPass" type="password" placeholder="Mot de passe" required /><button type="submit">Inscription</button></form></div><div class="card"><form class="stack" onsubmit="doMagic(event)"><strong>Lien de connexion par email</strong><input id="magicEmail" type="email" placeholder="Email" required /><button type="submit">Envoyer le lien</button></form></div>`;
+            `<div class="card"><form class="stack" onsubmit="doLogin(event)"><strong>Connexion</strong><input id="loginEmail" type="email" placeholder="Email" required /><input id="loginPass" type="password" placeholder="Mot de passe" required /><button class="primary" type="submit">Se connecter</button></form></div><div class="card"><form class="stack" onsubmit="doSignup(event)"><strong>Créer un compte</strong><input id="signupEmail" type="email" placeholder="Email" required /><input id="signupPass" type="password" placeholder="Mot de passe" required /><button type="submit">Inscription</button></form></div><div class="card"><form class="stack" onsubmit="doMagic(event)"><strong>Lien par email</strong><input id="magicEmail" type="email" placeholder="Email" required /><button type="submit">Envoyer le lien</button></form></div>`;
         } else if (t === "mfa") {
-          body = !state.user ? `<div class="card"><div class="phrase-fr">Connecte-toi d'abord pour activer la double authentification (MFA TOTP).</div></div>` :
-            `<div class="card stack"><strong>Double authentification (MFA TOTP)</strong><div class="phrase-fr">Ajoute un code à 6 chiffres via une appli Authenticator.</div><button class="primary" onclick="enrollMfa()">Générer un secret TOTP</button>${state.mfaEnroll ? `<div class="phrase-code">Clé secrète : <code>${state.mfaEnroll.totp?.secret || ""}</code></div><input id="mfaCode" placeholder="Code à 6 chiffres" /><button class="primary" onclick="verifyMfa()">Vérifier et activer</button>` : ""}</div>`;
+          const activeList = state.mfaFactors.map(f => `<div class="card-meta"><span class="pill">TOTP (${f.status})</span><button onclick="unenrollMfa('${f.id}')">Retirer</button></div>`).join("");
+          body = !state.user ? `<div class="card"><div class="phrase-fr">Connecte-toi d'abord pour gérer le MFA (TOTP).</div></div>` :
+            `<div class="card stack"><strong>Double authentification (MFA TOTP)</strong>${activeList}<button class="primary" onclick="enrollMfa()">Générer un QR Code TOTP</button>${state.mfaEnroll ? `<div class="qr-box"><img src="${state.mfaEnroll.totp?.qr_code || ''}" width="160" height="160" alt="QR MFA" /></div><div class="phrase-code">Clé : <code>${state.mfaEnroll.totp?.secret || ""}</code></div><input id="mfaCode" placeholder="Code à 6 chiffres" /><button class="primary" onclick="verifyMfa()">Vérifier et activer</button>` : ""}</div>`;
         } else {
-          body = `<div class="card stack"><strong>Protection des données (RGPD)</strong><div class="phrase-fr">• Aucune IA tierce : tes textes ne sont pas envoyés à un modèle d'IA externe.</div><div class="phrase-fr">• Données minimales : email (si connecté) et favoris enregistrés (${state.favorites.length}).</div><div class="row-actions"><button onclick="exportData()">Exporter mes données</button><button onclick="deleteAllData()">Supprimer mes données</button></div></div>`;
+          body = `<div class="card stack"><strong>Protection des données (RGPD)</strong><div class="phrase-fr">• Aucune IA tierce.</div><div class="phrase-fr">• Données minimales : email et favoris (${state.favorites.length}).</div><div class="row-actions"><button onclick="exportData()">Exporter (.json)</button><button onclick="deleteAllData()">Supprimer mes données</button></div></div>`;
         }
-        v.innerHTML = `<div class="section-title">Compte, Sécurité & RGPD</div><div class="section-sub">Gère ta session, le MFA et tes données personnelles.</div><div class="tabs-bar"><button class="${t==='auth'?'active-tab':''}" onclick="state.settingsTab='auth'; render();">Connexion</button><button class="${t==='mfa'?'active-tab':''}" onclick="state.settingsTab='mfa'; render();">MFA (2FA)</button><button class="${t==='rgpd'?'active-tab':''}" onclick="state.settingsTab='rgpd'; render();">RGPD</button></div>${body}`;
+        v.innerHTML = `<div class="section-title">Compte, Sécurité & RGPD</div><div class="tabs-bar"><button class="${t==='auth'?'active-tab':''}" onclick="state.settingsTab='auth'; render();">Connexion</button><button class="${t==='mfa'?'active-tab':''}" onclick="state.settingsTab='mfa'; render();">MFA (2FA)</button><button class="${t==='rgpd'?'active-tab':''}" onclick="state.settingsTab='rgpd'; render();">RGPD</button></div>${body}`;
       }
     }
-    render();
+
+    (async function init() {
+      if (sb) {
+        const { data } = await sb.auth.getSession();
+        if (data?.session?.user) { state.user = data.session.user; await loadUserData(); }
+      }
+      render();
+    })();
   </script>
 </body>
 </html>
