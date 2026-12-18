@@ -178,7 +178,7 @@ const state = {
       route: "home", country: "États-Unis 🇺🇸", genAction: "Annoncer un retard", genTone: "Direct",
       situation: "Signaler un retard", allCountries: true, query: "", plan: "Starter", user: null,
       favorites: JSON.parse(localStorage.getItem("wa_favs") || "[]"),
-      settingsTab: "auth", mfaEnroll: null, mfaFactors: [], needsMfaChallenge: false
+      settingsTab: "auth", mfaEnroll: null, mfaFactors: [], needsMfaChallenge: false, needsPasswordReset: false
     };
     let deckObserver = null;
 
@@ -285,7 +285,28 @@ const state = {
       if (error) return toast("Erreur : " + error.message);
       toast("Lien envoyé par email !");
     }
-    async function doLogout() { if (sb) await sb.auth.signOut(); state.user = null; state.mfaEnroll = null; state.mfaFactors = []; state.needsMfaChallenge = false; toast("Déconnecté"); render(); }
+    async function doLogout() { if (sb) await sb.auth.signOut(); state.user = null; state.mfaEnroll = null; state.mfaFactors = []; state.needsMfaChallenge = false; state.needsPasswordReset = false; toast("Déconnecté"); render(); }
+
+    async function doResetPassword() {
+      const email = document.getElementById("loginEmail")?.value.trim();
+      if (!sb) return toast("Configure Supabase URL & KEY");
+      if (!email) return toast("Écris d'abord ton email dans le champ au-dessus !");
+      const { error } = await sb.auth.resetPasswordForEmail(email, {
+        redirectTo: window.location.origin + window.location.pathname
+      });
+      if (error) return toast("Erreur : " + error.message);
+      toast("Lien de réinitialisation envoyé par email !");
+    }
+    async function doUpdatePassword(e) {
+      e.preventDefault();
+      const newPass = document.getElementById("newPass")?.value;
+      if (!sb || !newPass || newPass.length < 6) return toast("6 caractères minimum");
+      const { error } = await sb.auth.updateUser({ password: newPass });
+      if (error) return toast("Erreur : " + error.message);
+      state.needsPasswordReset = false;
+      toast("Mot de passe mis à jour !");
+      render();
+    }
 
     async function enrollMfa() {
       if (!sb || !state.user) return toast("Connecte-toi d'abord");
@@ -331,6 +352,10 @@ function exportData() {
 
     function render() {
       const v = document.getElementById("view");
+      if (state.needsPasswordReset) {
+        v.innerHTML = `<div class="card"><form class="stack" onsubmit="doUpdatePassword(event)"><div class="section-title">Nouveau mot de passe</div><input id="newPass" type="password" placeholder="Nouveau mot de passe (min. 6 car.)" required /><button class="primary" type="submit">Enregistrer</button></form></div>`;
+        return;
+      }
       if (state.needsMfaChallenge && state.mfaFactors.length) {
         const fid = state.mfaFactors[0].id;
         v.innerHTML = `<div class="card stack"><div class="section-title">Vérification MFA (2FA)</div><div class="phrase-fr">Saisis le code à 6 chiffres de ton application d'authentification.</div><input id="mfaCode" placeholder="123456" /><button class="primary" onclick="verifyMfa('${fid}')">Valider</button><button onclick="doLogout()">Annuler / Déconnexion</button></div>`;
@@ -392,7 +417,7 @@ function exportData() {
         let body = "";
         if (t === "auth") {
           body = state.user ? `<div class="card"><div>Connecté : <strong>${state.user.email}</strong></div><div class="row-actions"><button onclick="doLogout()">Déconnexion</button></div></div>` :
-            `<div class="card"><form class="stack" onsubmit="doLogin(event)"><strong>Connexion</strong><input id="loginEmail" type="email" placeholder="Email" required /><input id="loginPass" type="password" placeholder="Mot de passe" required /><button class="primary" type="submit">Se connecter</button></form></div><div class="card"><form class="stack" onsubmit="doSignup(event)"><strong>Créer un compte</strong><input id="signupEmail" type="email" placeholder="Email" required /><input id="signupPass" type="password" placeholder="Mot de passe" required /><button type="submit">Inscription</button></form></div><div class="card"><form class="stack" onsubmit="doMagic(event)"><strong>Lien par email</strong><input id="magicEmail" type="email" placeholder="Email" required /><button type="submit">Envoyer le lien</button></form></div>`;
+            `<div class="card"><form class="stack" onsubmit="doLogin(event)"><strong>Connexion</strong><input id="loginEmail" type="email" placeholder="Email" required /><input id="loginPass" type="password" placeholder="Mot de passe" required /><button class="primary" type="submit">Se connecter</button><button type="button" onclick="doResetPassword()">Mot de passe oublié ?</button></form></div><div class="card"><form class="stack" onsubmit="doSignup(event)"><strong>Créer un compte</strong><input id="signupEmail" type="email" placeholder="Email" required /><input id="signupPass" type="password" placeholder="Mot de passe" required /><button type="submit">Inscription</button></form></div><div class="card"><form class="stack" onsubmit="doMagic(event)"><strong>Lien par email</strong><input id="magicEmail" type="email" placeholder="Email" required /><button type="submit">Envoyer le lien</button></form></div>`;
         } else if (t === "mfa") {
           const activeList = state.mfaFactors.map(f => `<div class="card-meta"><span class="pill">TOTP (${f.status})</span><button onclick="unenrollMfa('${f.id}')">Retirer</button></div>`).join("");
           body = !state.user ? `<div class="card"><div class="phrase-fr">Connecte-toi d'abord pour gérer le MFA (TOTP).</div></div>` :
@@ -406,6 +431,9 @@ function exportData() {
 
     (async function init() {
       if (sb) {
+        sb.auth.onAuthStateChange((event) => {
+          if (event === "PASSWORD_RECOVERY") { state.needsPasswordReset = true; render(); }
+        });
         const { data } = await sb.auth.getSession();
         if (data?.session?.user) { state.user = data.session.user; await loadUserData(); }
       }
