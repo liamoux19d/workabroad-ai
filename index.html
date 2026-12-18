@@ -35,12 +35,34 @@
     button.primary { background: var(--btn-bg); color: var(--btn-fg); border: none; }
     .section-title { font-size: 1.35rem; font-weight: 800; margin-bottom: 4px; }
     .section-sub { color: var(--muted); font-size: 0.9rem; margin-bottom: 14px; }
-    .slides-header { display: flex; justify-content: space-between; align-items: center; margin: 16px 0 10px; }
-    .slides-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; padding-bottom: 10px; scrollbar-width: none; }
-    .slides-track::-webkit-scrollbar { display: none; }
-    .slide { min-width: 270px; max-width: 270px; scroll-snap-align: start; flex-shrink: 0; background: var(--surface); border: 1px solid var(--border); border-radius: 18px; padding: 15px; display: flex; flex-direction: column; justify-content: space-between; gap: 10px; }
-    .slide-en { font-size: 0.98rem; font-weight: 700; line-height: 1.4; }
-    .slide-fr { font-size: 0.84rem; color: var(--muted); line-height: 1.35; }
+
+    /* Deck / Carrousel effet appli */
+    .slides-header { display: flex; justify-content: space-between; align-items: center; margin: 18px 0 8px; }
+    .deck-wrap { position: relative; }
+    .deck-track {
+      display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory;
+      scroll-behavior: smooth; padding: 8px 6% 14px; scrollbar-width: none;
+      touch-action: pan-x;
+    }
+    .deck-track::-webkit-scrollbar { display: none; }
+    .deck-card {
+      flex: 0 0 88%; scroll-snap-align: center;
+      background: var(--surface); border: 1px solid var(--border); border-radius: 22px;
+      padding: 20px; min-height: 200px;
+      display: flex; flex-direction: column; justify-content: space-between; gap: 12px;
+      transform: scale(0.94); opacity: 0.65;
+      transition: transform 0.28s cubic-bezier(.22,.61,.36,1), opacity 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
+    }
+    .deck-card.is-active {
+      transform: scale(1); opacity: 1; border-color: var(--accent-pro);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+    }
+    .slide-en { font-size: 1.05rem; font-weight: 700; line-height: 1.45; }
+    .slide-fr { font-size: 0.88rem; color: var(--muted); line-height: 1.4; }
+    .deck-dots { display: flex; justify-content: center; gap: 6px; margin-top: 4px; }
+    .deck-dot { width: 7px; height: 7px; border-radius: 999px; background: var(--border); transition: width 0.2s ease, background 0.2s ease; }
+    .deck-dot.active { width: 20px; background: var(--btn-bg); }
+
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 15px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
     .card-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
     .phrase-en { font-size: 1.02rem; font-weight: 700; line-height: 1.45; }
@@ -136,6 +158,10 @@
         "Négocier une deadline": [
           { pays: "États-Unis 🇺🇸", ton: "Direct", en: "To deliver quality work, I'd suggest pushing this to Friday. Does that work with your timeline?", fr: "Pour livrer un travail propre, je propose de décaler à vendredi. Ça colle ?", code: "Justifie toujours le délai par la qualité ou les priorités." },
           { pays: "Royaume-Uni 🇬🇧", ton: "Diplomate", en: "Given the current priorities, it might be a bit tight to wrap this up by Wednesday.", fr: "Vu les priorités actuelles, ça risque d'être juste pour mercredi.", code: "'A bit tight' signifie souvent qu'il faut revoir le délai." }
+        ],
+        "Préciser en réunion": [
+          { pays: "États-Unis 🇺🇸", ton: "Direct", en: "Just to make sure we're aligned, what are the top two priorities here?", fr: "Pour être sûr qu'on est alignés, quelles sont les deux priorités ici ?", code: "'Make sure we're aligned' est un classique des réunions US." },
+          { pays: "Royaume-Uni 🇬🇧", ton: "Diplomate", en: "Sorry to jump in, could we just double-check the next steps on that point?", fr: "Désolé d'interrompre, peut-on vérifier les prochaines étapes ?", code: "'Sorry to jump in' permet d'intervenir poliment." }
         ]
       },
       decoder: {
@@ -148,12 +174,14 @@
         "sweet as": ["Parfait / pas de souci (NZ / Australie).", "Sweet as, thanks for sorting that out!"]
       }
     };
-  const state = {
+const state = {
       route: "home", country: "États-Unis 🇺🇸", genAction: "Annoncer un retard", genTone: "Direct",
       situation: "Signaler un retard", allCountries: true, query: "", plan: "Starter", user: null,
       favorites: JSON.parse(localStorage.getItem("wa_favs") || "[]"),
       settingsTab: "auth", mfaEnroll: null, mfaFactors: [], needsMfaChallenge: false
     };
+    let deckObserver = null;
+
     function toast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg; el.style.display = "block";
@@ -172,7 +200,32 @@
       render(); window.scrollTo({ top: 0, behavior: "smooth" });
     }
     function copyText(txt) { navigator.clipboard?.writeText(txt); toast("Copié !"); }
-    function slideBy(dir) { const t = document.getElementById("slidesTrack"); if (t) t.scrollBy({ left: dir * 284, behavior: "smooth" }); }
+    function slideBy(dir) {
+      const t = document.getElementById("slidesTrack");
+      if (t) t.scrollBy({ left: dir * (t.clientWidth * 0.88 + 12), behavior: "smooth" });
+    }
+    function initDeckEffects() {
+      if (deckObserver) { deckObserver.disconnect(); deckObserver = null; }
+      const track = document.getElementById("slidesTrack");
+      const dots = [...document.querySelectorAll(".deck-dot")];
+      if (!track) return;
+      const cards = [...track.querySelectorAll(".deck-card")];
+      if (!cards.length) return;
+      cards[0].classList.add("is-active");
+      if (dots[0]) dots[0].classList.add("active");
+      deckObserver = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          const idx = cards.indexOf(entry.target);
+          const active = entry.intersectionRatio >= 0.65;
+          entry.target.classList.toggle("is-active", active);
+          if (active && dots[idx]) {
+            dots.forEach(d => d.classList.remove("active"));
+            dots[idx].classList.add("active");
+          }
+        });
+      }, { root: track, threshold: [0.65] });
+      cards.forEach(c => deckObserver.observe(c));
+    }
 
     async function loadUserData() {
       if (!sb || !state.user) return;
@@ -287,11 +340,39 @@ function exportData() {
         const actions = Object.keys(TEMPLATES).map(a => `<option value="${a}" ${a === state.genAction ? "selected" : ""}>${a}</option>`).join("");
         const tones = Object.keys(TEMPLATES[state.genAction] || TEMPLATES["Annoncer un retard"]).map(t => `<option value="${t}" ${t === state.genTone ? "selected" : ""}>${t}</option>`).join("");
         const tpl = (TEMPLATES[state.genAction] && TEMPLATES[state.genAction][state.genTone]) || TEMPLATES["Annoncer un retard"]["Direct"];
-        const slides = Object.entries(DATA.situations).map(([sit, arr]) => {
+        const sitEntries = Object.entries(DATA.situations);
+        const slides = sitEntries.map(([sit, arr]) => {
           const item = arr.find(x => x.pays === state.country) || arr[0];
-          return `<div class="slide"><div><div class="pill">${sit} • ${item.pays}</div><div class="slide-en" style="margin-top:8px;">"${item.en}"</div><div class="slide-fr" style="margin-top:6px;">${item.fr}</div></div><div class="row-actions"><button onclick="copyText(${JSON.stringify(item.en)})">Copier</button><button onclick="saveFav(${JSON.stringify(item)}, ${JSON.stringify(sit)})">⭐</button></div></div>`;
+          return `<div class="deck-card"><div><div class="pill">${sit} • ${item.pays}</div><div class="slide-en" style="margin-top:10px;">"${item.en}"</div><div class="slide-fr" style="margin-top:8px;">${item.fr}</div></div><div class="row-actions"><button class="primary" onclick="copyText(${JSON.stringify(item.en)})">Copier</button><button onclick="saveFav(${JSON.stringify(item)}, ${JSON.stringify(sit)})">⭐</button></div></div>`;
         }).join("");
-        v.innerHTML = `<div class="section-title">Message Express</div><div class="section-sub">Choisis ton intention et ton ton pour une phrase prête à envoyer.</div><div class="card"><div class="controls"><select onchange="state.genAction=this.value; render();">${actions}</select><select onchange="state.genTone=this.value; render();">${tones}</select><span class="pill">${state.country}</span></div><div class="phrase-en">"${tpl.en}"</div><div class="phrase-fr">🇫🇷 ${tpl.fr}</div><div class="phrase-code">💡 ${tpl.code}</div><div class="row-actions"><button class="primary" onclick="copyText(${JSON.stringify(tpl.en)})">Copier</button><button onclick="saveFav(${JSON.stringify(tpl)}, ${JSON.stringify(state.genAction)})">⭐ Sauvegarder</button></div></div><div class="slides-header"><span class="section-title" style="font-size:1.05rem; margin:0;">Fiches Terrain • ${state.country}</span><div class="controls"><button onclick="slideBy(-1)">‹</button><button onclick="slideBy(1)">›</button></div></div><div class="slides-track" id="slidesTrack">${slides}</div>`;
+        const dots = sitEntries.map((_, i) => `<span class="deck-dot${i === 0 ? " active" : ""}"></span>`).join("");
+
+        v.innerHTML = `
+          <div class="section-title">Message Express</div>
+          <div class="section-sub">Choisis ton intention et ton ton pour une phrase prête à envoyer.</div>
+          <div class="card">
+            <div class="controls">
+              <select onchange="state.genAction=this.value; render();">${actions}</select>
+              <select onchange="state.genTone=this.value; render();">${tones}</select>
+              <span class="pill">${state.country}</span>
+            </div>
+            <div class="phrase-en">"${tpl.en}"</div>
+            <div class="phrase-fr">🇫🇷 ${tpl.fr}</div>
+            <div class="phrase-code">💡 ${tpl.code}</div>
+            <div class="row-actions">
+              <button class="primary" onclick="copyText(${JSON.stringify(tpl.en)})">Copier</button>
+              <button onclick="saveFav(${JSON.stringify(tpl)}, ${JSON.stringify(state.genAction)})">⭐ Sauvegarder</button>
+            </div>
+          </div>
+          <div class="slides-header">
+            <span class="section-title" style="font-size:1.05rem; margin:0;">Fiches Terrain • ${state.country}</span>
+            <div class="controls"><button onclick="slideBy(-1)">‹</button><button onclick="slideBy(1)">›</button></div>
+          </div>
+          <div class="deck-wrap">
+            <div class="deck-track" id="slidesTrack">${slides}</div>
+            <div class="deck-dots">${dots}</div>
+          </div>`;
+        initDeckEffects();
       } else if (state.route === "phrases") {
         const sitOptions = Object.keys(DATA.situations).map(s => `<option value="${s}" ${s === state.situation ? "selected" : ""}>${s}</option>`).join("");
         let list = DATA.situations[state.situation] || [];
