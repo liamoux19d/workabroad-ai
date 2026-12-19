@@ -65,28 +65,7 @@
 
     .card { background: var(--surface); border: 1px solid var(--border); border-radius: 16px; padding: 15px; margin-bottom: 12px; display: flex; flex-direction: column; gap: 8px; }
     .card-meta { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
-    .phrase-en { font-size: 1.02rem; font-weight: 700; line-height: 1.45; }
-    .phrase-fr { font-size: 0.9rem; opacity: 0.92; }
-    .phrase-code { font-size: 0.82rem; color: var(--muted); background: var(--surface-2); padding: 9px 11px; border-radius: 10px; }
-    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
-    .plans-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; margin-top: 8px; }
-    .plan-box { background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; padding: 13px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; }
-    .plan-box.pro { border-color: var(--accent-pro); }
-    .plan-box.team { border-color: var(--accent-team); }
-    .plan-price { font-size: 1.05rem; font-weight: 800; }
-    .plan-desc { font-size: 0.78rem; color: var(--muted); }
-    .qr-box { background: #fff; padding: 12px; border-radius: 14px; display: inline-block; width: fit-content; }
-    .bottom-dock { position: fixed; bottom: 0; left: 0; right: 0; z-index: 999; background: var(--surface); border-top: 1px solid var(--border); backdrop-filter: blur(14px); padding: 8px 10px; }
-    .dock-inner { max-width: 720px; margin: 0 auto; display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
-    .dock-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; padding: 7px 2px; border-radius: 12px; font-size: 0.68rem; background: transparent; border: 1px solid transparent; }
-    .dock-btn.active { background: var(--surface-2); border-color: var(--border); font-weight: 700; }
-    .dock-btn span.ico { font-size: 1rem; }
-    .toast { position: fixed; top: 16px; right: 16px; z-index: 1000; background: var(--btn-bg); color: var(--btn-fg); padding: 10px 14px; border-radius: 12px; font-size: 0.85rem; font-weight: 700; display: none; box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
-    .tabs-bar { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
-    .tabs-bar button.active-tab { background: var(--btn-bg); color: var(--btn-fg); border: none; }
-    .stack { display: flex; flex-direction: column; gap: 10px; }
-  </style>
-</head>
+    .phrase-en { font-size: 1.02rem; font-weight: 700; line
 <body>
   <div id="toast" class="toast"></div>
   <div class="app-wrap">
@@ -171,9 +150,20 @@
         "loop in": ["Ajouter quelqu'un dans la boucle.", "I'll loop Sarah in so she's aware."],
         "take this offline": ["En discuter à part après la réunion.", "Let's take this offline after the call."],
         "arvo": ["Après-midi (Australie / NZ).", "I'll send it through this arvo."],
-        "sweet as": ["Parfait / pas de souci (NZ / Australie).", "Sweet as, thanks for sorting that out!"]
-      }
-    };
+        "sweet as": ["Parfait / pas de souci (NZ / Australie).", "Sweet as, thanks for sorting that out!"],
+        "a bit tight": ["Délai trop court / presque impossible.", "Wednesday is a bit tight, could we do Friday?"],
+        "ping me": ["Envoie-moi un message rapide (Slack/Teams).", "Ping me when you're ready to review."],
+        "touch base": ["Faire un point rapide.", "Let's touch base on Friday morning."],
+        "on my radar": ["Je l'ai bien en tête / je surveille.", "Thanks, this is on my radar."],
+        "heads up": ["Petit avertissement / info en avance.", "Just a quick heads up, the call is moved to 3 PM."],
+        "swamped": ["Débordé, sous l'eau.", "I'm completely swamped this week."],
+        "asap": ["Dès que possible (souvent urgent aux US).", "Could you check this ASAP?"],
+        "fyi": ["Pour info (pas forcément d'action requise).", "FYI, the client approved the draft."],
+        "wrap up": ["Conclure, terminer une tâche ou réunion.", "Let's wrap up in five minutes."],
+        "double-check": ["Vérifier une deuxième fois.", "I'll double-check the numbers before sending."],
+        "make sure we're aligned": ["Vérifier qu'on est tous d'accord.", "Just to make sure we're aligned on the deadline."],
+        "fair point": ["Remarque pertinente / tu as raison.", "Fair point, let's adjust the slide."],
+        "no drama": ["
 const state = {
       route: "home", country: "États-Unis 🇺🇸", genAction: "Annoncer un retard", genTone: "Direct",
       situation: "Signaler un retard", allCountries: true, query: "", plan: "Starter", user: null,
@@ -182,6 +172,14 @@ const state = {
       settingsTab: "auth", mfaEnroll: null, mfaFactors: [], needsMfaChallenge: false, needsPasswordReset: false
     };
     let deckObserver = null;
+
+    const DAILY_QUIZ = [
+      { q: "Ton boss britannique dit : « Wednesday might be a bit tight. » Ça veut dire quoi ?", opts: ["C'est parfait pour mercredi", "C'est trop court / il vaut mieux décaler", "On avance la réunion"], ans: 1, exp: "Au UK, 'a bit tight' est une façon polie de dire que le délai est irréaliste." },
+      { q: "En Australie, un collègue écrit : « I'll send it this arvo. » Quand vas-tu le recevoir ?", opts: ["Demain matin", "Cet après-midi", "La semaine prochaine"], ans: 1, exp: "'Arvo' est l'abréviation australienne et néo-zélandaise d'afternoon." },
+      { q: "En réunion US, on te dit : « Let's take this offline. » Que faut-il faire ?", opts: ["Couper le Wi-Fi", "En discuter à part après le call", "Annuler le projet"], ans: 1, exp: "Ça veut dire qu'on ne bloque pas tout le monde sur un détail et qu'on le règle à part." },
+      { q: "Que signifie « I don't have the bandwidth » ?", opts: ["Ma connexion internet est lente", "Je n'ai pas le temps / la capacité", "Je ne comprends pas la tâche"], ans: 1, exp: "En anglais pro, 'bandwidth' désigne ta charge de travail disponible." },
+      { q: "Un collègue te dit : « Just bumping this to the top of your inbox. » Pourquoi ?", opts: ["Pour signaler un bug informatique", "Pour relancer gentiment son mail", "Pour te dire au revoir"], ans: 1, exp: "C'est une formule directe et polie pour faire remonter un email resté sans réponse." }
+    ];
 
     function toast(msg) {
       const el = document.getElementById("toast");
@@ -215,6 +213,17 @@ const state = {
       localStorage.setItem("wa_streak", JSON.stringify(s));
       toast(count > 0 ? `🔥 Série : ${count} jour(s) !` : "Jour décoché");
       render();
+    }
+    function answerDailyQuiz(idx) {
+      const today = new Date().toISOString().slice(0, 10);
+      const qIdx = Math.floor(Date.now() / 86400000) % DAILY_QUIZ.length;
+      const item = DAILY_QUIZ[qIdx];
+      if (idx === item.ans) {
+        if (!state.streak.days.includes(today)) toggleTodayStreak();
+        toast("Bonne réponse ! " + item.exp);
+      } else {
+        toast("Raté — " + item.exp);
+      }
     }
     function initDeckEffects() {
       if (deckObserver) { deckObserver.disconnect(); deckObserver = null; }
@@ -303,41 +312,7 @@ const state = {
       const email = document.getElementById("loginEmail")?.value.trim();
       if (!sb) return toast("Configure Supabase URL & KEY");
       if (!email) return toast("Écris d'abord ton email dans le champ au-dessus !");
-      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
-      if (error) return toast("Erreur : " + error.message);
-      toast("Lien de réinitialisation envoyé par email !");
-    }
-    async function doUpdatePassword(e) {
-      e.preventDefault();
-      const newPass = document.getElementById("newPass")?.value;
-      if (!sb || !newPass || newPass.length < 6) return toast("6 caractères minimum");
-      const { error } = await sb.auth.updateUser({ password: newPass });
-      if (error) return toast("Erreur : " + error.message);
-      state.needsPasswordReset = false; toast("Mot de passe mis à jour !"); render();
-    }
-
-    async function enrollMfa() {
-      if (!sb || !state.user) return toast("Connecte-toi d'abord");
-      const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "WorkAbroad" });
-      if (error) return toast("MFA : " + error.message);
-      state.mfaEnroll = data; render();
-    }
-    async function verifyMfa(factorIdOverride) {
-      const code = document.getElementById("mfaCode")?.value.trim();
-      const fid = factorIdOverride || state.mfaEnroll?.id;
-      if (!sb || !fid || !code) return;
-      const { data: ch, error: e1 } = await sb.auth.mfa.challenge({ factorId: fid });
-      if (e1) return toast("Erreur : " + e1.message);
-      const { error: e2 } = await sb.auth.mfa.verify({ factorId: fid, challengeId: ch.id, code });
-      if (e2) return toast("Code invalide");
-      state.mfaEnroll = null; state.needsMfaChallenge = false; await loadUserData(); toast("MFA vérifié !");
-    }
-    async function unenrollMfa(fid) {
-      if (!sb || !fid) return;
-      const { error } = await sb.auth.mfa.unenroll({ factorId: fid });
-      if (error) return toast("Erreur : " + error.message);
-      await loadUserData(); toast("Facteur MFA retiré");
-    }
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.
 function exportData() {
       const blob = new Blob([JSON.stringify(state.favorites, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob); const a = document.createElement("a");
@@ -378,7 +353,22 @@ function exportData() {
           const done = state.streak.days.includes(key);
           return `<div style="flex:1; text-align:center; padding:6px 2px; border-radius:10px; background:${done ? 'var(--accent-pro)' : 'var(--surface-2)'}; color:${done ? '#0e1117' : 'var(--muted)'}; font-weight:700; font-size:0.75rem;">${lbl}<br/>${done ? '🔥' : '·'}</div>`;
         }).join("");
-        const streakCard = `<div class="card"><div class="card-meta"><strong>🔥 Série : ${state.streak.count} jour(s)</strong><button class="primary" onclick="toggleTodayStreak()">${state.streak.days.includes(todayStr) ? "Validé ✓" : "Valider aujourd'hui"}</button></div><div style="display:flex; gap:6px; margin-top:4px;">${weekDays}</div></div>`;
+        const qIdx = Math.floor(Date.now() / 86400000) % DAILY_QUIZ.length;
+        const dq = DAILY_QUIZ[qIdx];
+        const quizBtns = dq.opts.map((o, i) => `<button onclick="answerDailyQuiz(${i})" style="text-align:left; font-size:0.82rem; padding:8px 10px;">${o}</button>`).join("");
+        const streakCard = `
+          <div class="card">
+            <div class="card-meta">
+              <strong>🔥 Série : ${state.streak.count} jour(s)</strong>
+              <button class="primary" onclick="toggleTodayStreak()">${state.streak.days.includes(todayStr) ? "Validé ✓" : "Valider"}</button>
+            </div>
+            <div style="display:flex; gap:6px; margin-top:4px;">${weekDays}</div>
+            <div style="margin-top:8px; padding-top:8px; border-top:1px solid var(--border);">
+              <div class="pill" style="margin-bottom:6px; display:inline-block;">Quiz du jour</div>
+              <div style="font-size:0.88rem; font-weight:600; margin-bottom:6px;">${dq.q}</div>
+              <div class="stack">${quizBtns}</div>
+            </div>
+          </div>`;
 
         const actions = Object.keys(TEMPLATES).map(a => `<option value="${a}" ${a === state.genAction ? "selected" : ""}>${a}</option>`).join("");
         const tones = Object.keys(TEMPLATES[state.genAction] || TEMPLATES["Annoncer un retard"]).map(t => `<option value="${t}" ${t === state.genTone ? "selected" : ""}>${t}</option>`).join("");
