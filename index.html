@@ -178,6 +178,7 @@ const state = {
       route: "home", country: "États-Unis 🇺🇸", genAction: "Annoncer un retard", genTone: "Direct",
       situation: "Signaler un retard", allCountries: true, query: "", plan: "Starter", user: null,
       favorites: JSON.parse(localStorage.getItem("wa_favs") || "[]"),
+      streak: JSON.parse(localStorage.getItem("wa_streak") || '{"count":0,"days":[]}'),
       settingsTab: "auth", mfaEnroll: null, mfaFactors: [], needsMfaChallenge: false, needsPasswordReset: false
     };
     let deckObserver = null;
@@ -203,6 +204,17 @@ const state = {
     function slideBy(dir) {
       const t = document.getElementById("slidesTrack");
       if (t) t.scrollBy({ left: dir * (t.clientWidth * 0.88 + 12), behavior: "smooth" });
+    }
+    function toggleTodayStreak() {
+      const today = new Date().toISOString().slice(0, 10);
+      const s = state.streak;
+      if (s.days.includes(today)) { s.days = s.days.filter(d => d !== today); } else { s.days.push(today); }
+      let count = 0; const d = new Date();
+      while (s.days.includes(d.toISOString().slice(0, 10))) { count++; d.setDate(d.getDate() - 1); }
+      s.count = count;
+      localStorage.setItem("wa_streak", JSON.stringify(s));
+      toast(count > 0 ? `🔥 Série : ${count} jour(s) !` : "Jour décoché");
+      render();
     }
     function initDeckEffects() {
       if (deckObserver) { deckObserver.disconnect(); deckObserver = null; }
@@ -291,9 +303,7 @@ const state = {
       const email = document.getElementById("loginEmail")?.value.trim();
       if (!sb) return toast("Configure Supabase URL & KEY");
       if (!email) return toast("Écris d'abord ton email dans le champ au-dessus !");
-      const { error } = await sb.auth.resetPasswordForEmail(email, {
-        redirectTo: window.location.origin + window.location.pathname
-      });
+      const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: window.location.origin + window.location.pathname });
       if (error) return toast("Erreur : " + error.message);
       toast("Lien de réinitialisation envoyé par email !");
     }
@@ -303,9 +313,7 @@ const state = {
       if (!sb || !newPass || newPass.length < 6) return toast("6 caractères minimum");
       const { error } = await sb.auth.updateUser({ password: newPass });
       if (error) return toast("Erreur : " + error.message);
-      state.needsPasswordReset = false;
-      toast("Mot de passe mis à jour !");
-      render();
+      state.needsPasswordReset = false; toast("Mot de passe mis à jour !"); render();
     }
 
     async function enrollMfa() {
@@ -362,6 +370,16 @@ function exportData() {
         return;
       }
       if (state.route === "home") {
+        const todayStr = new Date().toISOString().slice(0, 10);
+        const weekDays = [...Array(7)].map((_, i) => {
+          const d = new Date(); d.setDate(d.getDate() - (6 - i));
+          const key = d.toISOString().slice(0, 10);
+          const lbl = d.toLocaleDateString("fr-FR", { weekday: "short" }).slice(0, 2);
+          const done = state.streak.days.includes(key);
+          return `<div style="flex:1; text-align:center; padding:6px 2px; border-radius:10px; background:${done ? 'var(--accent-pro)' : 'var(--surface-2)'}; color:${done ? '#0e1117' : 'var(--muted)'}; font-weight:700; font-size:0.75rem;">${lbl}<br/>${done ? '🔥' : '·'}</div>`;
+        }).join("");
+        const streakCard = `<div class="card"><div class="card-meta"><strong>🔥 Série : ${state.streak.count} jour(s)</strong><button class="primary" onclick="toggleTodayStreak()">${state.streak.days.includes(todayStr) ? "Validé ✓" : "Valider aujourd'hui"}</button></div><div style="display:flex; gap:6px; margin-top:4px;">${weekDays}</div></div>`;
+
         const actions = Object.keys(TEMPLATES).map(a => `<option value="${a}" ${a === state.genAction ? "selected" : ""}>${a}</option>`).join("");
         const tones = Object.keys(TEMPLATES[state.genAction] || TEMPLATES["Annoncer un retard"]).map(t => `<option value="${t}" ${t === state.genTone ? "selected" : ""}>${t}</option>`).join("");
         const tpl = (TEMPLATES[state.genAction] && TEMPLATES[state.genAction][state.genTone]) || TEMPLATES["Annoncer un retard"]["Direct"];
@@ -372,7 +390,7 @@ function exportData() {
         }).join("");
         const dots = sitEntries.map((_, i) => `<span class="deck-dot${i === 0 ? " active" : ""}"></span>`).join("");
 
-        v.innerHTML = `
+        v.innerHTML = `${streakCard}
           <div class="section-title">Message Express</div>
           <div class="section-sub">Choisis ton intention et ton ton pour une phrase prête à envoyer.</div>
           <div class="card">
