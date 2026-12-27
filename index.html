@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="fr" data-theme="dark">
+<html lang="fr" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,20 +7,20 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <style>
     :root {
-      --bg: #0e1117; --surface: #161b24; --surface-2: #1e2532; --border: #2a3344;
-      --text: #eef2f7; --muted: #94a3b8; --accent-pro: #14b8a6; --accent-team: #d97706;
-      --btn-bg: #eef2f7; --btn-fg: #0e1117;
+      --bg: #0f172a; --surface: #1e293b; --surface-2: #334155; --border: #334155;
+      --text: #f8fafc; --muted: #94a3b8; --accent-pro: #3b82f6; --accent-team: #f97316;
+      --btn-bg: #2563eb; --btn-fg: #ffffff;
     }
     [data-theme="light"] {
-      --bg: #f6f8fb; --surface: #ffffff; --surface-2: #f1f5f9; --border: #e2e8f0;
-      --text: #0f172a; --muted: #64748b; --accent-pro: #0f766e; --accent-team: #b45309;
-      --btn-bg: #0f172a; --btn-fg: #ffffff;
+      --bg: #f4f7fb; --surface: #ffffff; --surface-2: #eff6ff; --border: #dbeafe;
+      --text: #0f172a; --muted: #64748b; --accent-pro: #2563eb; --accent-team: #f97316;
+      --btn-bg: #2563eb; --btn-fg: #ffffff;
     }
     * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Segoe UI", Roboto, sans-serif; }
     body {
       background: var(--bg); color: var(--text); min-height: 100vh; padding-bottom: 94px;
-      background-image: radial-gradient(circle at 85% 0%, rgba(20, 184, 166, 0.08), transparent 45%),
-                        radial-gradient(circle at 15% 15%, rgba(217, 119, 6, 0.06), transparent 40%);
+      background-image: radial-gradient(circle at 90% 0%, rgba(37, 99, 235, 0.14), transparent 45%),
+                        radial-gradient(circle at 10% 10%, rgba(249, 115, 22, 0.10), transparent 40%);
       transition: background 0.25s ease, color 0.25s ease;
     }
     .app-wrap { max-width: 720px; margin: 0 auto; padding: 18px 16px 24px; }
@@ -53,7 +53,7 @@
     }
     .deck-card.is-active {
       transform: scale(1); opacity: 1; border-color: var(--accent-pro);
-      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.28);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.14);
     }
     .slide-en { font-size: 1.05rem; font-weight: 700; line-height: 1.45; }
     .slide-fr { font-size: 0.88rem; color: var(--muted); line-height: 1.4; }
@@ -116,7 +116,7 @@
       <button class="dock-btn" id="nav-settings" onclick="go('settings')"><span class="ico">⚙️</span><span>Compte</span></button>
     </div>
   </nav>
-  <script>
+<script>
     const SUPABASE_URL = "https://loejnyisomsngkvdvdeo.supabase.co";
     const SUPABASE_ANON_KEY = "sb_publishable_r19jlQm3fkAaEjstA0WnrQ_cuzywLrs";
     const STRIPE_PRO_URL = "";
@@ -184,7 +184,7 @@
         "no drama": ["Aucun problème, pas de souci (AU / NZ).", "No drama, I'll handle it tomorrow."]
       }
     };
-const state = {
+    const state = {
       route: "home", country: "États-Unis 🇺🇸", genAction: "Annoncer un retard", genTone: "Direct",
       situation: "Signaler un retard", allCountries: true, query: "", plan: "Starter", user: null,
       favorites: JSON.parse(localStorage.getItem("wa_favs") || "[]"),
@@ -192,7 +192,6 @@ const state = {
       settingsTab: "auth", mfaEnroll: null, mfaFactors: [], needsMfaChallenge: false, needsPasswordReset: false
     };
     let deckObserver = null;
-
     const DAILY_QUIZ = [
       { q: "Ton boss britannique dit : « Wednesday might be a bit tight. » Ça veut dire quoi ?", opts: ["C'est parfait pour mercredi", "C'est trop court / il vaut mieux décaler", "On avance la réunion"], ans: 1, exp: "Au UK, 'a bit tight' est une façon polie de dire que le délai est irréaliste." },
       { q: "En Australie, un collègue écrit : « I'll send it this arvo. » Quand vas-tu le recevoir ?", opts: ["Demain matin", "Cet après-midi", "La semaine prochaine"], ans: 1, exp: "'Arvo' est l'abréviation australienne et néo-zélandaise d'afternoon." },
@@ -200,14 +199,23 @@ const state = {
       { q: "Que signifie « I don't have the bandwidth » ?", opts: ["Ma connexion internet est lente", "Je n'ai pas le temps / la capacité", "Je ne comprends pas la tâche"], ans: 1, exp: "En anglais pro, 'bandwidth' désigne ta charge de travail disponible." },
       { q: "Un collègue te dit : « Just bumping this to the top of your inbox. » Pourquoi ?", opts: ["Pour signaler un bug informatique", "Pour relancer gentiment son mail", "Pour te dire au revoir"], ans: 1, exp: "C'est une formule directe et polie pour faire remonter un email resté sans réponse." }
     ];
-
-    function toast(msg) {
+function toast(msg) {
       const el = document.getElementById("toast");
       el.textContent = msg; el.style.display = "block";
       clearTimeout(window._t); window._t = setTimeout(() => { el.style.display = "none"; }, 2400);
     }
     function toggleTheme() { const h = document.documentElement; h.dataset.theme = h.dataset.theme === "dark" ? "light" : "dark"; }
-    function setCountry(val) { state.country = val; render(); }
+    function setCountry(val) {
+      const isFreeCountry = val === "États-Unis 🇺🇸";
+      if (!isFreeCountry && state.plan === "Starter") {
+        toast("🔒 Pays réservé au plan Expat Pro");
+        document.getElementById("countrySelect").value = state.country;
+        go("plans");
+        return;
+      }
+      state.country = val;
+      render();
+    }
     function setPlan(p, url) {
       if (url && url.startsWith("http")) { window.open(url, "_blank"); return; }
       state.plan = p; document.getElementById("planBadge").textContent = p; toast("Plan actif : " + p); render();
@@ -345,7 +353,6 @@ const state = {
       history.replaceState(null, "", window.location.pathname + window.location.search);
       state.needsPasswordReset = false; toast("Mot de passe mis à jour !"); render();
     }
-
     async function enrollMfa() {
       if (!sb || !state.user) return toast("Connecte-toi d'abord");
       const { data, error } = await sb.auth.mfa.enroll({ factorType: "totp", friendlyName: "WorkAbroad" });
@@ -368,7 +375,7 @@ const state = {
       if (error) return toast("Erreur : " + error.message);
       await loadUserData(); toast("Facteur MFA retiré");
     }
-function exportData() {
+    function exportData() {
       const blob = new Blob([JSON.stringify(state.favorites, null, 2)], { type: "application/json" });
       const url = URL.createObjectURL(blob); const a = document.createElement("a");
       a.href = url; a.download = "workabroad-rgpd-export.json"; a.click(); URL.revokeObjectURL(url);
@@ -406,7 +413,7 @@ function exportData() {
           const key = d.toISOString().slice(0, 10);
           const lbl = d.toLocaleDateString("fr-FR", { weekday: "short" }).slice(0, 2);
           const done = state.streak.days.includes(key);
-          return `<div style="flex:1; text-align:center; padding:6px 2px; border-radius:10px; background:${done ? 'var(--accent-pro)' : 'var(--surface-2)'}; color:${done ? '#0e1117' : 'var(--muted)'}; font-weight:700; font-size:0.75rem;">${lbl}<br/>${done ? '🔥' : '·'}</div>`;
+          return `<div style="flex:1; text-align:center; padding:6px 2px; border-radius:10px; background:${done ? 'var(--accent-team)' : 'var(--surface-2)'}; color:${done ? '#ffffff' : 'var(--muted)'}; font-weight:700; font-size:0.75rem;">${lbl}<br/>${done ? '🔥' : '·'}</div>`;
         }).join("");
         const qIdx = Math.floor(Date.now() / 86400000) % DAILY_QUIZ.length;
         const dq = DAILY_QUIZ[qIdx];
@@ -474,7 +481,7 @@ function exportData() {
         const cards = state.favorites.map((f, i) => `<div class="card"><div class="card-meta"><span class="pill">${f.title}</span></div><div class="phrase-en">${f.en}</div>${f.fr ? `<div class="phrase-fr">🇫🇷 ${f.fr}</div>` : ""}<div class="row-actions"><button class="primary" onclick="copyText(${JSON.stringify(f.en)})">Copier</button><button onclick="removeFav(${i})">Retirer</button></div></div>`).join("");
         v.innerHTML = `<div class="section-title">Favoris</div><div class="section-sub">${state.favorites.length} phrase(s) enregistrée(s).</div>${cards || '<div class="card">Aucun favori.</div>'}`;
       } else if (state.route === "plans") {
-        v.innerHTML = `<div class="section-title">Abonnements</div><div class="section-sub">Plan actif : <strong>${state.plan}</strong></div><div class="plans-grid"><div class="plan-box"><div><div class="pill">Starter</div><div class="plan-price" style="margin-top:6px;">0 € / mois</div><div class="plan-desc" style="margin-top:4px;">6 pays, générateur & décodeur.</div></div><button onclick="setPlan('Starter','')">Choisir Starter</button></div><div class="plan-box pro"><div><div class="pill">Expat Pro</div><div class="plan-price" style="margin-top:6px;">9,90 € / mois</div><div class="plan-desc" style="margin-top:4px;">Favoris cloud, export & guides complets.</div></div><button class="primary" onclick="setPlan('Expat Pro', STRIPE_PRO_URL)">Activer Pro</button></div><div class="plan-box team"><div><div class="pill">Team</div><div class="plan-price" style="margin-top:6px;">29 € / mois</div><div class="plan-desc" style="margin-top:4px;">Tout Pro + usage équipe.</div></div><button onclick="setPlan('Team', STRIPE_TEAM_URL)">Activer Team</button></div></div>`;
+        v.innerHTML = `<div class="section-title">Abonnements</div><div class="section-sub">Plan actif : <strong>${state.plan}</strong></div><div class="plans-grid"><div class="plan-box"><div><div class="pill">Starter</div><div class="plan-price" style="margin-top:6px;">0 € / mois</div><div class="plan-desc" style="margin-top:4px;">États-Unis 🇺🇸, générateur & décodeur.</div></div><button onclick="setPlan('Starter','')">Choisir Starter</button></div><div class="plan-box pro"><div><div class="pill">Expat Pro</div><div class="plan-price" style="margin-top:6px;">9,90 € / mois</div><div class="plan-desc" style="margin-top:4px;">Les 6 pays, favoris cloud, export & guides complets.</div></div><button class="primary" onclick="setPlan('Expat Pro', STRIPE_PRO_URL)">Activer Pro</button></div><div class="plan-box team"><div><div class="pill">Team</div><div class="plan-price" style="margin-top:6px;">29 € / mois</div><div class="plan-desc" style="margin-top:4px;">Tout Pro + usage équipe.</div></div><button onclick="setPlan('Team', STRIPE_TEAM_URL)">Activer Team</button></div></div>`;
       } else if (state.route === "settings") {
         const t = state.settingsTab;
         let body = "";
